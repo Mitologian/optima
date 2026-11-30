@@ -91,10 +91,68 @@
     return v === '__baru' ? { kursi_baru: bacaKursiBaru(f) } : { id_kursi: v };
   }
 
-  function pilihKursiKosong(nama, wajib) {
-    var opsi = [];
-    (S.cache.kursi || []).forEach(function (b) { b.kursi.forEach(function (x) { if (x.status !== 'terisi') opsi.push('<option value="' + esc(x.id_kursi) + '">' + esc(x.bidang) + '</option>'); }); });
-    return '<label class="isian"><span>' + (wajib ? 'Classification seat' : 'Pick a seat if one fits (optional)') + '</span><select name="' + nama + '"' + (wajib ? ' required' : '') + '><option value="">Choose a seat</option>' + opsi.join('') + '</select></label>';
+  /* Isian klasifikasi dengan saran saat mengetik: mencocokkan seat yang masih kosong. Memilih saran mengisi teks dan seat sekaligus;
+     mengubah teks sesudahnya melepas seat. Teks bebas tetap boleh bila bidangnya belum ada di daftar. */
+  function isianKlasifikasi(o) {
+    return '<div class="kombo" data-kombo><label class="isian"><span>' + esc(o.label) + '</span>' +
+      '<input name="' + o.nama + '" data-kombo-teks autocomplete="off" placeholder="' + esc(o.placeholder || '') + '"' + (o.wajib ? ' required' : '') + '></label>' +
+      '<input type="hidden" name="id_kursi" value=""><ul class="saran" hidden></ul></div>';
+  }
+  function pasangKlasifikasi(el) {
+    el.querySelectorAll('[data-kombo]').forEach(function (w) {
+      var inp = w.querySelector('[data-kombo-teks]'), idk = w.querySelector('input[type=hidden]'), ul = w.querySelector('.saran');
+      var terpilih = '';
+      function semua() {
+        var o = [];
+        (S.cache.kursi || []).forEach(function (b) { b.kursi.forEach(function (x) { o.push({ id_kursi: x.id_kursi, bidang: x.bidang, singkat: x.singkat || '', status: x.status, sphere: b.sphere || '' }); }); });
+        return o;
+      }
+      function cocok(q) {
+        q = q.toLowerCase().trim();
+        if (!q) return [];
+        var kata = q.split(/\s+/);
+        var semuaSeat = semua();
+        // utamakan awal kata ("ca" cocok Catering, Car dealer); bila kosong, cocokkan di tengah kata
+        function saring(awalKata) {
+          return semuaSeat.filter(function (x) {
+            var h = ' ' + (x.bidang + ' ' + x.singkat).toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+            return kata.every(function (k) { return h.indexOf(awalKata ? ' ' + k : k) >= 0; });
+          });
+        }
+        var hasil = saring(true);
+        if (!hasil.length) hasil = saring(false);
+        return hasil.sort(function (a, b) {
+          var pa = a.status === 'terisi' ? 1 : 0, pb = b.status === 'terisi' ? 1 : 0;
+          if (pa !== pb) return pa - pb;
+          var sa = a.bidang.toLowerCase().indexOf(q) === 0 ? 0 : 1, sb = b.bidang.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+          return sa - sb || (a.bidang < b.bidang ? -1 : 1);
+        }).slice(0, 6);
+      }
+      function gambar() {
+        var h = cocok(inp.value);
+        if (!h.length || (idk.value && inp.value === terpilih)) { ul.hidden = true; ul.innerHTML = ''; return; }
+        ul.innerHTML = h.map(function (x) {
+          var penuh = x.status === 'terisi';
+          return '<li><button type="button" data-id="' + esc(x.id_kursi) + '"' + (penuh ? ' disabled' : '') + '><b>' + esc(x.bidang) + '</b><span class="kecil">' + (penuh ? 'Seat taken' : esc(x.sphere)) + '</span></button></li>';
+        }).join('');
+        ul.hidden = false;
+      }
+      function pilih(x) { inp.value = x.bidang; terpilih = x.bidang; idk.value = x.id_kursi; ul.hidden = true; ul.innerHTML = ''; }
+      inp.addEventListener('input', function () {
+        if (inp.value !== terpilih) { idk.value = ''; terpilih = ''; }
+        // nama yang persis sama dengan seat kosong langsung tersambung
+        var q = inp.value.trim().toLowerCase();
+        var persis = q && semua().filter(function (x) { return x.status !== 'terisi' && x.bidang.toLowerCase() === q; })[0];
+        if (persis) { pilih(persis); return; }
+        gambar();
+      });
+      ul.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-id]');
+        if (!b) return;
+        var x = semua().filter(function (z) { return z.id_kursi === b.dataset.id; })[0];
+        if (x) pilih(x);
+      });
+    });
   }
   function waLink(nomor, teks) { return 'https://wa.me/' + (nomor || '') + (teks ? '?text=' + encodeURIComponent(teks) : ''); }
 
@@ -706,8 +764,8 @@
       '<h3 style="margin:4px 0 10px">' + (id ? 'Add a prospect for ' + esc(x.bidang) : 'Add a name') + '</h3>' +
       '<label class="isian"><span>Full name</span><input name="nama" required autocomplete="off"></label>' +
       (id ? '<label class="isian"><span>Business name or type</span><input name="bisnis" required autocomplete="off"></label>'
-        : '<label class="isian"><span>Classification (their type of business)</span><input name="bisnis" required autocomplete="off" placeholder="Example: Halal catering"></label>' +
-          '<p class="kecil" style="margin:-6px 0 12px">Not on the seat list? Type it here. The launch team can add the seat once the person joins.</p>' + pilihKursiKosong('id_kursi', false)) +
+        : isianKlasifikasi({ label: 'Classification (their type of business)', nama: 'bisnis', wajib: true, placeholder: 'Start typing, example: Halal catering' }) +
+          '<p class="kecil" style="margin:-6px 0 12px">Pick a matching open seat, or keep your own words if it is not on the list. The launch team can add the seat once the person joins.</p>') +
       '<label class="isian"><span>WhatsApp' + (isLT() ? '' : ' (can be added later)') + '</span><input name="whatsapp" inputmode="tel" autocomplete="off" placeholder="08..."' + (isLT() ? ' required' : '') + '></label>' +
       (dataSponsor ? blokSponsorLDC(dataSponsor, '') : '') +
       '<label class="saklar"><input type="checkbox" name="undang"><span>Invite right away<br><span class="kecil">Choose BOD, Lunch Networking or a coffee session after adding. WhatsApp number is required.</span></span></label>' +
@@ -724,6 +782,7 @@
       var cek = f.querySelector('[name=undang]');
       if (cek) cek.onchange = function () { f.whatsapp.required = cek.checked || isLT(); };
       pasangBlokSponsor(el);
+      pasangKlasifikasi(el);
       f.onsubmit = async function (e) {
         e.preventDefault();
         var tombol = f.querySelector('[type=submit]');
@@ -1718,13 +1777,14 @@
         return '<button type="button" data-tahap="' + t + '" aria-pressed="' + (t === c.tahap) + '">' + esc(lblTahap(t)) + '</button>';
       }).join('') + '</div>' +
       '<label class="isian" id="isi-cs"' + (c.tahap === 'Coffee_Scheduled' ? '' : ' hidden') + '><span>Coffee session schedule</span><input type="datetime-local" name="jadwal_cs" value="' + esc(nilaiLokal(c.jadwal_cs)) + '"></label>' +
-      (c.id_kursi ? '' : pilihKursiKosong('id_kursi', false)) +
+      (c.id_kursi ? '' : isianKlasifikasi({ label: 'Pick a seat if one fits (optional)', nama: 'kursi_cari', placeholder: 'Start typing a classification' })) +
       '<label class="isian"><span>Short note or reason (optional)</span><textarea name="catatan" placeholder="Example: asked to be contacted after the 15th"></textarea></label>' +
       '<p class="pesan-salah" id="salah" hidden></p>' +
       '<button class="tombol" type="submit">Save follow-up</button></form>' +
       '<div class="baris-tombol"><button class="tombol kedua" id="b-anggota">Make a member</button></div>',
       function (el) {
         var pilih = c.tahap;
+        pasangKlasifikasi(el);
         el.querySelectorAll('[data-tahap]').forEach(function (b) {
           b.onclick = function () {
             pilih = b.dataset.tahap;

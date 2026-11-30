@@ -526,3 +526,10 @@ body.menyimpan .tombol, body.menyimpan .lembar button[type=submit], body.menyimp
 .tombol.kedua.sedang-simpan .putar-simpan { border-color: rgba(26,23,24,.25); border-top-color: var(--tinta); }
 .blok-sponsor { margin: 2px 0 12px; }
 .blok-sponsor [data-bag-sponsor] { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--kertas-2); }
+
+/* Isian klasifikasi dengan saran ketik */
+.kombo .saran { list-style: none; margin: -6px 0 12px; padding: 4px; border: 1.5px solid var(--garis); border-radius: 12px; background: var(--kertas); }
+.kombo .saran button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 15px; color: var(--tinta); }
+.kombo .saran button:hover, .kombo .saran button:focus-visible { background: var(--kertas-2); outline: none; }
+.kombo .saran button[disabled] { opacity: .45; }
+.kombo .saran .kecil { flex: none; }

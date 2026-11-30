@@ -533,3 +533,6 @@ body.menyimpan .tombol, body.menyimpan .lembar button[type=submit], body.menyimp
 .kombo .saran button:hover, .kombo .saran button:focus-visible { background: var(--kertas-2); outline: none; }
 .kombo .saran button[disabled] { opacity: .45; }
 .kombo .saran .kecil { flex: none; }
+.kombo .saran button.baru { color: var(--merah); }
+.kursi-baru-mini { margin: -4px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--kertas-2); }
+.kursi-baru-mini .isian:last-child { margin-bottom: 0; }

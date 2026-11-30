@@ -682,7 +682,7 @@ var Inti = (function () {
   }
   function sponsorPerson(k, sp) { var so = teks(sp) ? k.orang(sp) : null; return so && teks(so.tahap) === 'Anggota' && !timPendiri(so) ? so : null; }
 
-  /* Seat baru untuk member yang bisnisnya belum ada di daftar. Hanya dipanggil saat ada member yang langsung menempatinya. */
+  /* Seat baru untuk bidang yang belum ada di daftar. Dipanggil saat ada member atau calon yang langsung menempatinya. */
   function buatKursi(k, kb) {
     kb = kb || {};
     var bidang = teks(kb.bidang), singkat = teks(kb.singkat), baris = Number(kb.baris);
@@ -882,7 +882,7 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2026-11-26.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var VERSI_KODE = '2026-11-30.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
   var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {
@@ -990,6 +990,8 @@ var Inti = (function () {
         if (k.isLT()) { info.tahap = teks(ada.tahap); info.pic = namaDepan(k.orang(ada.PIC)); info.id_orang = teks(ada.id_orang); }
         gagal('This name is already on the chapter list.', { duplikat: info });
       }
+      // Bidang yang belum ada di daftar: seat dibuat bersama calonnya (semua peran). Dibuat paling akhir supaya tidak ada seat yatim bila validasi gagal.
+      if (!x && b.kursi_baru && teks(b.kursi_baru.bidang)) x = buatKursi(k, b.kursi_baru);
       var bagian = nama.split(/\s+/);
       var o = {
         id_orang: idBaru(k.tab('Master'), 'id_orang', 'P', 4),
@@ -1001,7 +1003,7 @@ var Inti = (function () {
       };
       k.tambah('Master', o);
       k._idx = null;
-      k.log('tambahCalon', o.nama_depan + ' untuk ' + (x ? x.bidang : 'bidang belum pasti'));
+      k.log('tambahCalon', o.nama_depan + ' untuk ' + (x ? x.bidang : 'bidang belum pasti') + (b.kursi_baru && x ? ' (seat baru)' : ''));
       var hasil = { id_orang: o.id_orang };
       if (b.id_event) hasil.id_undangan = buatUndangan(k, o.id_orang, b.id_event).id_undangan;
       return hasil;
@@ -1434,7 +1436,9 @@ var Inti = (function () {
       var urutNama = function (a, b) { return a.nama < b.nama ? -1 : 1; };
       return {
         anggota: k.anggota().map(function (r) { return { id_orang: teks(r.id_orang), nama: namaTampil(r) }; }).sort(urutNama),
-        pendiri: k.tab('Master').filter(function (r) { return timPendiri(r) && teks(r.nama); }).map(function (r) { return { id_orang: teks(r.id_orang), nama: namaTampil(r), peran: teks(r.kategori) }; }).sort(urutNama)
+        pendiri: k.tab('Master').filter(function (r) { return timPendiri(r) && teks(r.nama); }).map(function (r) { return { id_orang: teks(r.id_orang), nama: namaTampil(r), peran: teks(r.kategori) }; }).sort(urutNama),
+        // calon yang masih aktif, untuk tombol + seat di halaman Seats
+        calon: k.tab('Master').filter(function (r) { return teks(r.kategori) === 'Calon' && teks(r.tahap) !== 'Anggota' && TAHAP_TUTUP.indexOf(teks(r.tahap)) < 0 && teks(r.nama); }).map(function (r) { return { id_orang: teks(r.id_orang), nama: namaTampil(r), bisnis: teks(r.bisnis) }; }).sort(urutNama)
       };
     },
 
@@ -1582,11 +1586,13 @@ var Inti = (function () {
       return { id_kursi: teks(r.id_kursi) };
     },
 
-    /* Seat baru dari halaman Seats: hanya untuk member yang sudah join. Member pindah ke seat baru, seat lamanya kosong kembali. */
+    /* Seat baru dari halaman Seats, untuk member atau calon yang masih aktif. Orangnya pindah ke seat baru, seat lamanya kosong kembali. */
     tambahKursi: function (k, b) {
       wajibLT(k);
       var o = k.orang(b.id_orang);
-      if (!o || teks(o.tahap) !== 'Anggota' || timPendiri(o)) gagal('A new seat can only be added for a member who has joined.');
+      var anggota = o && teks(o.tahap) === 'Anggota' && !timPendiri(o);
+      var calon = o && teks(o.kategori) === 'Calon' && !anggota && TAHAP_TUTUP.indexOf(teks(o.tahap)) < 0;
+      if (!anggota && !calon) gagal('A new seat can only be added for a member or for a prospect who is still active.');
       var x = buatKursi(k, b.kursi_baru);
       var lama = kursiById(k, o.id_kursi);
       k.ubah('Master', o, { id_kursi: x.id_kursi, terakhir_diubah: k.now.toISOString() });

@@ -96,12 +96,23 @@
   function isianKlasifikasi(o) {
     return '<div class="kombo" data-kombo><label class="isian"><span>' + esc(o.label) + '</span>' +
       '<input name="' + o.nama + '" data-kombo-teks autocomplete="off" placeholder="' + esc(o.placeholder || '') + '"' + (o.wajib ? ' required' : '') + '></label>' +
-      '<input type="hidden" name="id_kursi" value=""><ul class="saran" hidden></ul></div>';
+      '<input type="hidden" name="id_kursi" value=""><ul class="saran" hidden></ul>' +
+      (o.baru === false ? '' : '<div class="kursi-baru-mini" data-kombo-baru hidden><p class="kecil" style="margin:0 0 8px">A new seat will be added for this classification.</p>' +
+        '<label class="isian"><span>Contact sphere (row)</span><select name="kb_baris"><option value="">Choose a row</option>' + barisSeat().map(function (b) { return '<option value="' + b.nomor + '">' + b.nomor + '. ' + esc(b.sphere) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="isian"><span>Short name on the seat tile (optional)</span><input name="kb_singkat" maxlength="16" autocomplete="off" placeholder="Up to 16 characters"></label></div>') +
+      '</div>';
+  }
+  /* Seat baru yang dipilih lewat isian klasifikasi: null bila tidak dipakai. */
+  function bacaKlasifikasiBaru(f, namaTeks) {
+    var w = f.querySelector('[data-kombo]'), p = w && w.querySelector('[data-kombo-baru]');
+    if (!p || p.hidden) return null;
+    return { bidang: f[namaTeks].value, singkat: f.kb_singkat.value, baris: f.kb_baris.value };
   }
   function pasangKlasifikasi(el) {
     el.querySelectorAll('[data-kombo]').forEach(function (w) {
       var inp = w.querySelector('[data-kombo-teks]'), idk = w.querySelector('input[type=hidden]'), ul = w.querySelector('.saran');
-      var terpilih = '';
+      var terpilih = '', panel = w.querySelector('[data-kombo-baru]');
+      function modeBaru(on) { if (!panel) return; panel.hidden = !on; panel.querySelector('[name=kb_baris]').required = on; }
       function semua() {
         var o = [];
         (S.cache.kursi || []).forEach(function (b) { b.kursi.forEach(function (x) { o.push({ id_kursi: x.id_kursi, bidang: x.bidang, singkat: x.singkat || '', status: x.status, sphere: b.sphere || '' }); }); });
@@ -129,17 +140,22 @@
         }).slice(0, 6);
       }
       function gambar() {
-        var h = cocok(inp.value);
-        if (!h.length || (idk.value && inp.value === terpilih)) { ul.hidden = true; ul.innerHTML = ''; return; }
+        var h = cocok(inp.value), q = inp.value.trim();
+        if (idk.value && inp.value === terpilih) { ul.hidden = true; ul.innerHTML = ''; return; }
+        // baris "seat baru" hanya bila belum ada seat (kosong atau penuh) dengan nama yang persis sama
+        var adaPersis = semua().some(function (x) { return x.bidang.toLowerCase() === q.toLowerCase(); });
+        var tawarBaru = panel && q.length >= 3 && !adaPersis && panel.hidden;
+        if (!h.length && !tawarBaru) { ul.hidden = true; ul.innerHTML = ''; return; }
         ul.innerHTML = h.map(function (x) {
           var penuh = x.status === 'terisi';
           return '<li><button type="button" data-id="' + esc(x.id_kursi) + '"' + (penuh ? ' disabled' : '') + '><b>' + esc(x.bidang) + '</b><span class="kecil">' + (penuh ? 'Seat taken' : esc(x.sphere)) + '</span></button></li>';
-        }).join('');
+        }).join('') + (tawarBaru ? '<li><button type="button" data-baru class="baru"><b>+ Add "' + esc(q) + '" as a new seat</b></button></li>' : '');
         ul.hidden = false;
       }
-      function pilih(x) { inp.value = x.bidang; terpilih = x.bidang; idk.value = x.id_kursi; ul.hidden = true; ul.innerHTML = ''; }
+      function pilih(x) { inp.value = x.bidang; terpilih = x.bidang; idk.value = x.id_kursi; modeBaru(false); ul.hidden = true; ul.innerHTML = ''; }
       inp.addEventListener('input', function () {
         if (inp.value !== terpilih) { idk.value = ''; terpilih = ''; }
+        if (!inp.value.trim()) modeBaru(false);
         // nama yang persis sama dengan seat kosong langsung tersambung
         var q = inp.value.trim().toLowerCase();
         var persis = q && semua().filter(function (x) { return x.status !== 'terisi' && x.bidang.toLowerCase() === q; })[0];
@@ -147,6 +163,7 @@
         gambar();
       });
       ul.addEventListener('click', function (e) {
+        if (e.target.closest('button[data-baru]')) { modeBaru(true); idk.value = ''; terpilih = ''; ul.hidden = true; ul.innerHTML = ''; panel.querySelector('[name=kb_baris]').focus(); return; }
         var b = e.target.closest('button[data-id]');
         if (!b) return;
         var x = semua().filter(function (z) { return z.id_kursi === b.dataset.id; })[0];
@@ -765,7 +782,7 @@
       '<label class="isian"><span>Full name</span><input name="nama" required autocomplete="off"></label>' +
       (id ? '<label class="isian"><span>Business name or type</span><input name="bisnis" required autocomplete="off"></label>'
         : isianKlasifikasi({ label: 'Classification (their type of business)', nama: 'bisnis', wajib: true, placeholder: 'Start typing, example: Halal catering' }) +
-          '<p class="kecil" style="margin:-6px 0 12px">Pick a matching open seat, or keep your own words if it is not on the list. The launch team can add the seat once the person joins.</p>') +
+          '<p class="kecil" style="margin:-6px 0 12px">Pick a matching open seat. Not on the list? Choose "+ Add as a new seat" and it is created with this name.</p>') +
       '<label class="isian"><span>WhatsApp' + (isLT() ? '' : ' (can be added later)') + '</span><input name="whatsapp" inputmode="tel" autocomplete="off" placeholder="08..."' + (isLT() ? ' required' : '') + '></label>' +
       (dataSponsor ? blokSponsorLDC(dataSponsor, '') : '') +
       '<label class="saklar"><input type="checkbox" name="undang"><span>Invite right away<br><span class="kecil">Choose BOD, Lunch Networking or a coffee session after adding. WhatsApp number is required.</span></span></label>' +
@@ -789,6 +806,8 @@
         tombol.disabled = true;
         var langsung = !!(cek && cek.checked);
         var data = { id_kursi: x.id_kursi || (f.id_kursi ? f.id_kursi.value : ''), nama: f.nama.value, bisnis: f.bisnis.value, whatsapp: f.whatsapp.value };
+        var kbaru = id ? null : bacaKlasifikasiBaru(f, 'bisnis');
+        if (kbaru) data.kursi_baru = kbaru;
         var salah = el.querySelector('#salah');
         var spBeda = ambilBlokSponsor(f);
         if (spBeda === null) { tombol.disabled = false; salah.textContent = 'Choose the sponsor, or type a name.'; salah.hidden = false; return; }
@@ -807,6 +826,7 @@
           tutupLembar();
           toast(!id ? 'Name added to the list' : x.status === 'kosong' ? 'The ' + x.bidang + ' seat now has a prospect' : 'Name added to the ' + x.bidang + ' seat', !!id && x.status === 'kosong');
         }
+        if (kbaru) S.cache.kursi = null;
         if (segarkan) segarkan();
       };
       var be2 = el.querySelector('#b-edit-seat');
@@ -1777,7 +1797,7 @@
         return '<button type="button" data-tahap="' + t + '" aria-pressed="' + (t === c.tahap) + '">' + esc(lblTahap(t)) + '</button>';
       }).join('') + '</div>' +
       '<label class="isian" id="isi-cs"' + (c.tahap === 'Coffee_Scheduled' ? '' : ' hidden') + '><span>Coffee session schedule</span><input type="datetime-local" name="jadwal_cs" value="' + esc(nilaiLokal(c.jadwal_cs)) + '"></label>' +
-      (c.id_kursi ? '' : isianKlasifikasi({ label: 'Pick a seat if one fits (optional)', nama: 'kursi_cari', placeholder: 'Start typing a classification' })) +
+      (c.id_kursi ? '' : isianKlasifikasi({ label: 'Pick a seat if one fits (optional)', nama: 'kursi_cari', placeholder: 'Start typing a classification', baru: false })) +
       '<label class="isian"><span>Short note or reason (optional)</span><textarea name="catatan" placeholder="Example: asked to be contacted after the 15th"></textarea></label>' +
       '<p class="pesan-salah" id="salah" hidden></p>' +
       '<button class="tombol" type="submit">Save follow-up</button></form>' +
@@ -2356,16 +2376,18 @@
       });
   }
 
-  /* Tombol + seat di halaman Seats: hanya untuk member yang sudah join. Member pindah ke seat baru. */
+  /* Tombol + seat di halaman Seats: untuk member atau calon aktif. Orangnya pindah ke seat baru. */
   async function lembarTambahKursi(baris, segarkan) {
     bukaLembar('<div class="muat"></div>');
     if (!S.cache.kursi) { var kr = await api('kursi'); if (kr.ok) S.cache.kursi = kr.baris; }
     var r = await api('anggota');
     if (!r.ok) { bukaLembar('<p class="kosong-isi">' + esc(r.pesan) + '</p>'); return; }
-    var opsi = '<option value="">Choose a member</option>' + (r.anggota || []).map(function (a) { return '<option value="' + esc(a.id_orang) + '">' + esc(a.nama) + '</option>'; }).join('');
+    var opsi = '<option value="">Choose a member or prospect</option>' +
+      ((r.anggota || []).length ? '<optgroup label="Members">' + r.anggota.map(function (a) { return '<option value="' + esc(a.id_orang) + '">' + esc(a.nama) + '</option>'; }).join('') + '</optgroup>' : '') +
+      ((r.calon || []).length ? '<optgroup label="Prospects">' + r.calon.map(function (a) { return '<option value="' + esc(a.id_orang) + '">' + esc(a.nama) + (a.bisnis ? ' (' + esc(a.bisnis) + ')' : '') + '</option>'; }).join('') + '</optgroup>' : '');
     bukaLembar(
-      '<h2>Add a seat</h2><p class="kecil" style="margin:4px 0 12px">Only for a member who has already joined and whose business is not on the list. The member moves to the new seat, and the old seat becomes empty again. For a prospect, add the seat when making them a member.</p>' +
-      '<form id="f-kb"><label class="isian"><span>Member</span><select name="id_orang" required>' + opsi + '</select></label>' +
+      '<h2>Add a seat</h2><p class="kecil" style="margin:4px 0 12px">For a member or a prospect whose business is not on the list. The person moves to the new seat, and the old seat becomes empty again.</p>' +
+      '<form id="f-kb"><label class="isian"><span>Member or prospect</span><select name="id_orang" required>' + opsi + '</select></label>' +
       isianKursiBaru({ tampil: true, baris: baris }).replace(' maxlength="60"', ' maxlength="60" required') +
       '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Add seat</button></form>',
       function (el) {

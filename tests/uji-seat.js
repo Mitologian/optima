@@ -15,11 +15,13 @@ vm.runInContext(fs.readFileSync(path.join(akar, 'web/tiruan.js'), 'utf8') + '\nt
   const n0 = (await semuaSeat()).length;
 
   // member menambah calon dengan bidang baru: seat dibuat dan calon terhubung
-  let r = await call('AGT001', 'tambahCalon', { nama: 'Calon Baru Satu', bisnis: 'Halal catering', whatsapp: '0813 7000 0001', kursi_baru: { bidang: 'Halal catering', singkat: '', baris: 1 } });
+  let r = await call('AGT001', 'tambahCalon', { nama: 'Calon Baru Satu', bisnis: 'Halal catering', whatsapp: '0813 7000 0001', kursi_baru: { bidang: 'Halal catering', baris: '' } });
   cek('member menambah calon dengan seat baru', r.ok, JSON.stringify(r));
   let seats = await semuaSeat();
   const baru = seats.find(x => x.bidang === 'Halal catering');
   cek('seat baru ada dan jumlah seat naik satu', baru && seats.length === n0 + 1, JSON.stringify(baru));
+  const rowBaru = (await baris()).find(b => b.kursi.some(x => x.bidang === 'Halal catering'));
+  cek('tanpa pilihan baris: masuk baris New classifications (10)', rowBaru && rowBaru.nomor === 10 && rowBaru.sphere === 'New classifications', JSON.stringify(rowBaru && [rowBaru.nomor, rowBaru.sphere]));
   cek('seat baru tidak penuh dan punya satu calon', baru && baru.status !== 'terisi' && baru.jumlah_calon === 1, JSON.stringify(baru));
 
   // duplikat nama seat ditolak, dan tidak meninggalkan calon
@@ -30,6 +32,11 @@ vm.runInContext(fs.readFileSync(path.join(akar, 'web/tiruan.js'), 'utf8') + '\nt
   r = await call('AGT001', 'tambahCalon', { nama: 'Calon Kembar', bisnis: 'Studio tari', whatsapp: '0813 7000 0001', kursi_baru: { bidang: 'Studio tari', baris: 2 } });
   cek('nomor kembar ditolak', !r.ok, JSON.stringify(r));
   cek('tidak ada seat yatim saat validasi gagal', (await semuaSeat()).length === sebelum);
+  // LDC memindahkan seat dari baris 10 ke contact sphere yang benar
+  const idBaru = baru.id_kursi;
+  r = await call('LDC001', 'ubahKursi', { id_kursi: idBaru, baris: 1 });
+  cek('LDC memindahkan seat ke contact sphere', r.ok, JSON.stringify(r));
+  cek('seat sudah ada di baris 1', (await baris()).find(b => b.nomor === 1).kursi.some(x => x.id_kursi === idBaru));
   // baris tidak valid
   r = await call('AGT001', 'tambahCalon', { nama: 'Calon Baris', bisnis: 'Studio tari', whatsapp: '0813 7000 0003', kursi_baru: { bidang: 'Studio tari', baris: 99 } });
   cek('baris tidak valid ditolak', !r.ok, JSON.stringify(r));

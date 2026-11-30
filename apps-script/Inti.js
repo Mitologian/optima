@@ -14,6 +14,7 @@ var Inti = (function () {
   // Keluar: Joined_Other, Declined, Rejected
   var TAHAP_AKTIF = ['Listed', 'Invited', 'Coffee_Scheduled', 'Attended', 'Coffee_Session', 'Applied'];
   var TAHAP_TUTUP = ['Joined_Other', 'Declined', 'Rejected'];
+  var BARIS_BARU = 10;   // baris khusus untuk klasifikasi baru yang belum ditempatkan di contact sphere
   var TAHAP_LT = TAHAP_AKTIF.concat(TAHAP_TUTUP);
   var JAM = 3600 * 1000;
   var HARI = 24 * JAM;
@@ -685,14 +686,16 @@ var Inti = (function () {
   /* Seat baru untuk bidang yang belum ada di daftar. Dipanggil saat ada member atau calon yang langsung menempatinya. */
   function buatKursi(k, kb) {
     kb = kb || {};
-    var bidang = teks(kb.bidang), singkat = teks(kb.singkat), baris = Number(kb.baris);
+    var bidang = teks(kb.bidang), singkat = teks(kb.singkat);
+    // tanpa pilihan baris: masuk baris khusus "New classifications" (10), nanti dipindah LDC ke contact sphere yang benar lewat Edit seat
+    var baris = teks(kb.baris) === '' ? BARIS_BARU : Number(kb.baris);
     if (bidang.length < 3 || bidang.length > 60) gagal('The classification name must be 3 to 60 characters.');
     if (singkat.length > 16) gagal('The short name is too long (16 characters at most).');
     var aktif = k.tab('Klasifikasi').filter(function (r) { return benar(r.aktif) || teks(r.aktif) === ''; });
     if (aktif.some(function (r) { return sama(r.bidang, bidang); })) gagal('That classification is already on the seat list. Choose its seat instead.');
     var contoh = aktif.filter(function (r) { return Number(r.baris) === baris; })[0];
-    if (!contoh) gagal('Choose the row (contact sphere) for the new seat.');
-    var r = { id_kursi: idBaru(k.tab('Klasifikasi'), 'id_kursi', 'K', 2), baris: baris, sphere: teks(contoh.sphere), bidang: bidang, singkat: singkat || bidang, aktif: 'TRUE' };
+    if (!contoh && baris !== BARIS_BARU) gagal('Choose the row (contact sphere) for the new seat.');
+    var r = { id_kursi: idBaru(k.tab('Klasifikasi'), 'id_kursi', 'K', 2), baris: baris, sphere: contoh ? teks(contoh.sphere) : 'New classifications', bidang: bidang, singkat: singkat || bidang, aktif: 'TRUE' };
     k.tambah('Klasifikasi', r);
     k.log('buatKursi', bidang + ' di baris ' + baris);
     return kursiById(k, r.id_kursi);
@@ -882,7 +885,7 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2026-11-30.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var VERSI_KODE = '2026-11-30.2';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
   var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {

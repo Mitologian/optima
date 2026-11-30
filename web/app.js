@@ -97,22 +97,20 @@
     return '<div class="kombo" data-kombo><label class="isian"><span>' + esc(o.label) + '</span>' +
       '<input name="' + o.nama + '" data-kombo-teks autocomplete="off" placeholder="' + esc(o.placeholder || '') + '"' + (o.wajib ? ' required' : '') + '></label>' +
       '<input type="hidden" name="id_kursi" value=""><ul class="saran" hidden></ul>' +
-      (o.baru === false ? '' : '<div class="kursi-baru-mini" data-kombo-baru hidden><p class="kecil" style="margin:0 0 8px">A new seat will be added for this classification.</p>' +
-        '<label class="isian"><span>Contact sphere (row)</span><select name="kb_baris"><option value="">Choose a row</option>' + barisSeat().map(function (b) { return '<option value="' + b.nomor + '">' + b.nomor + '. ' + esc(b.sphere) + '</option>'; }).join('') + '</select></label>' +
-        '<label class="isian"><span>Short name on the seat tile (optional)</span><input name="kb_singkat" maxlength="16" autocomplete="off" placeholder="Up to 16 characters"></label></div>') +
+      (o.baru === false ? '' : '<div class="kursi-baru-mini" data-kombo-baru hidden><p class="kecil" style="margin:0">A new seat will be added for this classification. The launch team places it in the right group later.</p></div>') +
       '</div>';
   }
   /* Seat baru yang dipilih lewat isian klasifikasi: null bila tidak dipakai. */
   function bacaKlasifikasiBaru(f, namaTeks) {
     var w = f.querySelector('[data-kombo]'), p = w && w.querySelector('[data-kombo-baru]');
     if (!p || p.hidden) return null;
-    return { bidang: f[namaTeks].value, singkat: f.kb_singkat.value, baris: f.kb_baris.value };
+    return { bidang: f[namaTeks].value, baris: '' };
   }
   function pasangKlasifikasi(el) {
     el.querySelectorAll('[data-kombo]').forEach(function (w) {
       var inp = w.querySelector('[data-kombo-teks]'), idk = w.querySelector('input[type=hidden]'), ul = w.querySelector('.saran');
       var terpilih = '', panel = w.querySelector('[data-kombo-baru]');
-      function modeBaru(on) { if (!panel) return; panel.hidden = !on; panel.querySelector('[name=kb_baris]').required = on; }
+      function modeBaru(on) { if (panel) panel.hidden = !on; }
       function semua() {
         var o = [];
         (S.cache.kursi || []).forEach(function (b) { b.kursi.forEach(function (x) { o.push({ id_kursi: x.id_kursi, bidang: x.bidang, singkat: x.singkat || '', status: x.status, sphere: b.sphere || '' }); }); });
@@ -163,7 +161,7 @@
         gambar();
       });
       ul.addEventListener('click', function (e) {
-        if (e.target.closest('button[data-baru]')) { modeBaru(true); idk.value = ''; terpilih = ''; ul.hidden = true; ul.innerHTML = ''; panel.querySelector('[name=kb_baris]').focus(); return; }
+        if (e.target.closest('button[data-baru]')) { modeBaru(true); idk.value = ''; terpilih = ''; ul.hidden = true; ul.innerHTML = ''; return; }
         var b = e.target.closest('button[data-id]');
         if (!b) return;
         var x = semua().filter(function (z) { return z.id_kursi === b.dataset.id; })[0];
@@ -2355,7 +2353,7 @@
     bukaLembar('<h2>Edit seat</h2><p class="kecil" style="margin:4px 0 12px">The name changes everywhere right away. Members and prospects keep their seat.</p>' +
       '<form id="f-eks"><label class="isian"><span>Classification</span><input name="bidang" maxlength="60" required value="' + esc(x.bidang) + '"></label>' +
       '<label class="isian"><span>Name on the seat tile (up to 16 characters)</span><input name="singkat" maxlength="16" value="' + esc(x.singkat) + '"></label>' +
-      '<label class="isian"><span>Contact sphere (row)</span><select name="baris">' + baris.map(function (b) { return '<option value="' + b.nomor + '"' + (asal && asal.nomor === b.nomor ? ' selected' : '') + '>' + b.nomor + '. ' + esc(b.sphere) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="isian"><span>Contact sphere (row)</span><select name="baris">' + (asal ? '' : '<option value="10" selected>Not placed yet (New classifications)</option>') + baris.map(function (b) { return '<option value="' + b.nomor + '"' + (asal && asal.nomor === b.nomor ? ' selected' : '') + '>' + b.nomor + '. ' + esc(b.sphere) + '</option>'; }).join('') + '</select></label>' +
       '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Save</button></form>' +
       (kosong ? '<p class="edit-seat"><button type="button" id="b-hapus-seat">Remove this seat</button></p>' : ''),
       function (el) {

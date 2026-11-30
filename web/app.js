@@ -785,7 +785,7 @@
       (dataSponsor ? blokSponsorLDC(dataSponsor, '') : '') +
       '<label class="saklar"><input type="checkbox" name="undang"><span>Invite right away<br><span class="kecil">Choose BOD, Lunch Networking or a coffee session after adding. WhatsApp number is required.</span></span></label>' +
       '<p class="pesan-salah" id="salah" hidden></p>' +
-      '<button class="tombol" type="submit">Add name</button>' +
+      '<button class="tombol" type="submit">Save</button>' +
     '</form>';
     if (id) {
       html += '<div class="baris-tombol"><button class="tombol kedua" id="b-butuh" aria-pressed="' + x.saya_butuh + '">' + (x.saya_butuh ? 'Remove "I need this" mark' : 'I need this classification in the chapter') + '</button></div>';

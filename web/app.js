@@ -341,7 +341,7 @@
   function menu() {
     var m = [{ id: 'misi', label: 'Home' }];
     m.push({ id: 'undang', label: 'My list' });
-    m.push({ id: 'minggu', label: 'This week' });
+    m.push({ id: 'minggu', label: 'Event' });
     m.push({ id: 'kursi', label: 'Seats' });
     if (!isLT()) m.push({ id: 'papan', label: 'Board' });
     if (isLT()) m.push({ id: 'tim', label: 'Team' });
@@ -430,12 +430,12 @@
   function rute() {
     if (!S.profil) return;
     var h = (location.hash || '#misi').slice(1).split('-');
-    var ada = menu().map(function (x) { return x.id; });
+    var ada = menu().map(function (x) { return x.id; }).concat(['skrip']);
     var layar = ada.indexOf(h[0]) >= 0 ? h[0] : 'misi';
     tutupLembar();
-    var isi = kerangka(layar);
+    var isi = kerangka(layar === 'skrip' ? 'undang' : layar);
     window.scrollTo(0, 0);
-    var fn = ({ misi: layarMisi, kursi: layarKursi, undang: layarUndang, minggu: layarMinggu, papan: layarPapan, tim: layarTim })[layar];
+    var fn = ({ misi: layarMisi, kursi: layarKursi, undang: layarUndang, minggu: layarMinggu, papan: layarPapan, tim: layarTim, skrip: layarSkrip })[layar];
     S.aktif = { fn: fn, isi: isi, sub: h[1] };
     fn(isi, h[1]);
   }
@@ -593,7 +593,7 @@
       isi = 'Minimum of ' + min + ' reached. Goal is ' + maks + ' names.';
     } else {
       var adaAcara = !!b.ronde.acara_berikut;
-      judul = 'All steps done'; href = adaAcara ? '#minggu' : '#kursi'; tombol = adaAcara ? 'See this week' : 'View seats';
+      judul = 'All steps done'; href = adaAcara ? '#minggu' : '#kursi'; tombol = adaAcara ? 'See events' : 'View seats';
       isi = 'Goal of ' + maks + ' names reached' + (adaAcara ? ' and this Wednesday mission is done.' : '.');
     }
     var api = b.saya.rabu_beruntun > 0 ? '<span class="chip emas">' + b.saya.rabu_beruntun + ' Wednesday streak</span>' : '';
@@ -970,12 +970,12 @@
   }
   var ACARA_BAGI = [];
   function linkAcara(e) { var u = urlFormUndangan(); return u + (u.indexOf('?') > 0 ? '&' : '?') + 'e=' + encodeURIComponent(e.id_event); }
-  function kartuLinkBagi() {
+  function kartuLinkBagi(tanpaAcara) {
     var zoom = infoZoomRabu();
     function baris(judul, ket, ada, id) {
       return '<li><div class="utama"><b>' + judul + '</b><span>' + (ada ? ket : 'Not set yet. The LDC adds it in Settings.') + '</span></div>' + (ada ? '<button class="tombol kecil kedua" type="button" data-salin-link="' + esc(id) + '">Copy</button>' : '') + '</li>';
     }
-    var pesanAcara = acaraUndang(ACARA_BAGI).slice(0, 4).map(function (e) {
+    var pesanAcara = tanpaAcara ? '' : acaraUndang(ACARA_BAGI).slice(0, 4).map(function (e) {
       return baris((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' invitation, ' + esc(tglPendek(e.tanggal)), 'Ready to paste under the poster you forward.', true, 'ev:' + e.id_event);
     }).join('');
     return '<div class="judul-bagian"><h2>Links to share</h2></div><section class="kartu"><ul class="daftar">' +
@@ -983,7 +983,7 @@
       baris('My registration link', 'Personal. Guests who register here appear in your list.', true, 'form') +
       (isLT() ? baris('General link', 'No name attached. Guests type who invited them. For group broadcasts.', true, 'umum') : '') +
       (zoom || isLT() ? baris('Wednesday Zoom', 'Link, ID and passcode for registered guests.', zoom, 'zoom') : '') +
-      '</ul><p class="catatan-main">Forward the poster with the invitation text. Guests who register through your link are recorded under your name.</p></section>';
+      '</ul></section>';
   }
   function pasangLinkBagi(el) {
     el.querySelectorAll('[data-salin-link]').forEach(function (b) {
@@ -1442,7 +1442,8 @@
       (bisaKopi ? '<button type="button" id="p-kopi"><b>' + (u.tahap === 'Coffee_Scheduled' ? 'Coffee session booked' : 'Coffee session') + '</b><small>' + (u.tahap === 'Coffee_Scheduled' ? 'See the time, confirm, or change it' : '30 minutes 1 on 1 with Coach Dedy or the launch team') + '</small></button>' : '') +
       '</div>' +
       (belum && !bod.length && !lunch.length ? '<p class="kecil redup" style="margin:10px 2px 0">No Wednesday events are open yet. A coffee session works for now.</p>' : '') +
-      '<p class="kecil redup" style="margin:12px 2px 0"><button type="button" class="tautan-tombol" id="p-sapa">Say hi first</button> · <button type="button" class="tautan-tombol" id="p-ubah">Edit name or number</button>' +
+      '<div class="baris-tombol" style="margin-top:12px"><button type="button" class="tombol kedua" id="p-sapa">Say hi first</button></div>' +
+      '<p class="kecil redup" style="margin:12px 2px 0"><button type="button" class="tautan-tombol" id="p-ubah">Edit name or number</button>' +
       (u.status_undangan === 'Diundang' ? ' · <button type="button" class="tautan-tombol" id="p-ganti">Change event</button> · <button type="button" class="tautan-tombol" id="p-batal">Cancel invitation</button>' : '') + '</p>',
       function (el) {
         var dasar = { id: u.id_orang, nama: u.nama, wa: u.whatsapp, bidang: u.bidang, bisnis: u.bisnis, segarkan: segarkan };
@@ -1500,7 +1501,7 @@
     }
     function cariU(id) { return us.usulan.filter(function (u) { return u.id_orang === id; })[0]; }
     isi.innerHTML = '<div class="sapa"><h1>My list</h1><p class="kecil">Names I want to invite. ' + st.nama_daftar + ' of ' + st.target_nama_maks + ' (minimum ' + st.target_nama_min + ').</p></div>' +
-      '<div class="baris-tombol" style="margin:0 0 14px"><button class="tombol" id="b-tambah">Add a name</button></div>' +
+      '<div class="baris-tombol" style="margin:0 0 14px"><button class="tombol" id="b-tambah">Add a name</button><a class="tombol kedua" href="#skrip">Scripts</a></div>' +
       '<div class="judul-bagian"><h2>Ready to invite</h2><span class="kecil">' + baru.length + '</span></div>' +
       '<section class="kartu">' + (baru.length ? '<ul class="daftar">' + baru.map(baris).join('') + '</ul>' : '<p class="kosong-isi">No names waiting. Tap "Add a name" to start.</p>') + '</section>' +
       '<div class="judul-bagian"><h2>Invited</h2><span class="kecil">' + sudah.length + '</span></div>' +
@@ -1511,33 +1512,184 @@
     });
   }
 
-  async function layarMinggu(isi) {
-    var hh = await Promise.all([api('tamuPekanIni'), api('acara')]);
-    var tm = hh[0]; ACARA_BAGI = hh[1] && hh[1].ok ? hh[1].acara : [];
-    if (!tm.ok) { isi.innerHTML = '<p class="kosong-isi">' + esc(tm.pesan) + '</p>'; return; }
+  /* ---------- EVENT: dua tab. This week = data ronde ini (program, visitor terdaftar dan hadir).
+     Next event = acara berikutnya, rinciannya, dan pesan undangannya siap salin, supaya semua orang selalu siap mengundang.
+     LT dan LDC juga mengatur acara di tab Next event (tambah, ubah, geser tanggal). ---------- */
+  var tabEvent = 'pekan';
+  async function layarMinggu(isi, sub) {
+    if (sub === 'next' || sub === 'pekan') tabEvent = sub;
+    var tabs = [['pekan', 'This week'], ['next', 'Next event']];
+    isi.innerHTML = '<div class="sapa"><h1>Event</h1></div><div class="tab" role="tablist">' + tabs.map(function (t) {
+      return '<button role="tab" data-ev="' + t[0] + '" aria-selected="' + (t[0] === tabEvent) + '">' + t[1] + '</button>';
+    }).join('') + '</div><div id="isi-ev"><div class="muat"></div></div>';
+    isi.querySelectorAll('[data-ev]').forEach(function (t) { t.onclick = function () { location.hash = '#minggu-' + t.dataset.ev; }; });
+    var w = isi.querySelector('#isi-ev');
+    if (tabEvent === 'next') return tabNextEvent(w);
+    return tabPekanIni(w);
+  }
+
+  async function tabPekanIni(w) {
+    var tm = await api('tamuPekanIni');
+    if (!tm.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(tm.pesan) + '</p>'; return; }
     function baris(g) {
       var chip = g.bergabung ? '<span class="chip emas">Joined</span>' : g.status === 'Hadir' ? '<span class="chip hijau">Present</span>' : '<span class="chip">Registered</span>';
       return '<li><span class="lambang">' + inisial(g.nama) + '</span><div class="utama"><b>' + esc(g.nama) + '</b><span>' + esc(g.bidang) + ' · ' + esc(g.jenis === 'BOD' ? 'BOD' : 'Lunch') + ' ' + esc(g.jam_mulai) + ' · invited by ' + esc(g.saya ? 'me' : (g.pengundang || 'the chapter')) + '</span></div>' + chip + '</li>';
     }
-    var saya = tm.tamu.filter(function (g) { return g.saya; });
-    var lain = tm.tamu.filter(function (g) { return !g.saya; });
     var prog = (tm.acara_ronde || []).map(function (e) {
-      return '<li class="program"><div class="utama"><b>' + esc(e.jenis === 'BOD' ? 'BOD' : e.nama_acara) + ' · ' + esc(e.jam_mulai) + (e.jam_selesai ? ' to ' + esc(e.jam_selesai) : '') + '</b>' +
+      return '<li class="program"><div class="utama"><b>' + esc(e.jenis === 'BOD' ? 'BOD' : e.nama_acara) + ' · ' + esc(tglPendek(e.tanggal)) + ' ' + esc(e.jam_mulai) + (e.jam_selesai ? ' to ' + esc(e.jam_selesai) : '') + '</b>' +
         '<span>' + esc(e.mode === 'Online' ? 'Online, ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Onsite')) + '</span>' +
-        '<span>' + (e.judul_topik || e.pembicara ? esc([e.judul_topik, e.pembicara ? 'with ' + e.pembicara.replace(/[\n;]+/g, ', ') : ''].filter(Boolean).join(' ')) : 'Speaker to be announced') + '</span>' + kartuPoster(e.poster) + '</div></li>';
+        '<span>' + (e.judul_topik || e.pembicara ? esc([e.judul_topik, e.pembicara ? 'with ' + e.pembicara.replace(/[\n;]+/g, ', ') : ''].filter(Boolean).join(' ')) : 'Speaker to be announced') + '</span></div></li>';
     }).join('');
     var perAcara = {};
     tm.tamu.forEach(function (g) { var kunci = g.tanggal + '|' + g.jam_mulai + '|' + g.jenis; (perAcara[kunci] = perAcara[kunci] || []).push(g); });
+    var hadir = tm.tamu.filter(function (g) { return g.status === 'Hadir' || g.bergabung; }).length;
     var daftarTamuPerAcara = Object.keys(perAcara).sort().map(function (kunci) {
       var l = perAcara[kunci], g0 = l[0], milikku = l.filter(function (g) { return g.saya; }).length;
       return '<div class="judul-bagian"><h2>' + esc((g0.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' · ' + tglPendek(g0.tanggal) + ' ' + g0.jam_mulai) + '</h2><span class="kecil">' + l.length + ' visitor' + (l.length > 1 ? 's' : '') + (milikku ? ' · ' + milikku + ' mine' : '') + '</span></div>' +
         '<section class="kartu"><ul class="daftar">' + l.map(baris).join('') + '</ul></section>';
     }).join('') || '<div class="judul-bagian"><h2>Visitors</h2><span class="kecil">0</span></div><section class="kartu"><p class="kosong-isi">No visitors registered yet. Guests show up here as soon as they sign up through a member link.</p></section>';
-    isi.innerHTML = '<div class="sapa"><h1>This week</h1><p class="kecil">' + ((tm.acara_ronde || []).length ? 'Visitors registered for Wednesday, with their classification. Phone numbers are not shown.' : 'No Wednesday meetings are scheduled yet. They appear here once the launch team adds them.') + '</p></div>' +
-      kartuLinkBagi() +
-      daftarTamuPerAcara +
-      (prog ? '<div class="judul-bagian"><h2>Wednesday program</h2><span class="kecil">' + tm.acara_ronde.length + ' sessions</span></div><section class="kartu"><ul class="daftar">' + prog + '</ul></section>' : '');
-    pasangLinkBagi(isi);
+    w.innerHTML = '<p class="kecil" style="margin:0 2px 12px">' + ((tm.acara_ronde || []).length ? 'This round, Thursday to Wednesday. Visitors with their classification, phone numbers are not shown.' : 'No Wednesday meetings this round yet. See Next event to get ready.') + '</p>' +
+      (tm.tamu.length ? '<div class="ringkas-absen"><span><b>' + tm.tamu.length + '</b> registered</span><span><b>' + hadir + '</b> present</span><span><b>' + tm.tamu.filter(function (g) { return g.saya; }).length + '</b> mine</span></div>' : '') +
+      (prog ? '<div class="judul-bagian"><h2>Program</h2><span class="kecil">' + tm.acara_ronde.length + ' sessions</span></div><section class="kartu"><ul class="daftar">' + prog + '</ul></section>' : '') +
+      daftarTamuPerAcara;
+  }
+
+  /* Rincian satu acara untuk kartu Next event. */
+  function rinciAcara(e) {
+    var online = e.mode === 'Online';
+    var pembicara = String(e.pembicara || '').split(/[\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var baris = [
+      ['When', tglHari(e.tanggal) + ', ' + e.jam_mulai + (e.jam_selesai ? ' to ' + e.jam_selesai : '') + ' WIB'],
+      ['Where', online ? 'Online, ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Venue to be announced')],
+      e.judul_topik ? ['Topic', e.judul_topik] : null,
+      pembicara.length ? ['Speaker', pembicara.join(', ')] : null,
+      e.biaya ? ['Fee', e.biaya] : null
+    ].filter(Boolean);
+    return '<dl class="rinci">' + baris.map(function (b) { return '<dt>' + b[0] + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('') +
+      (!online && e.tautan_lokasi ? '<dt>Map</dt><dd><a class="tautan" href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Open map</a></dd>' : '') + '</dl>';
+  }
+
+  async function tabNextEvent(w) {
+    var ac = await api('acara');
+    if (!ac.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(ac.pesan) + '</p>'; return; }
+    ACARA_BAGI = ac.acara || [];
+    var berikut = acaraUndang(ACARA_BAGI).slice(0, 2);
+    var kartu = berikut.map(function (e) {
+      var teks = pesanUndanganAcara(e, linkAcara(e));
+      return '<div class="judul-bagian"><h2>' + esc((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' · ' + tglPendek(e.tanggal)) + '</h2>' + (isLT() ? '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button>' : '') + '</div>' +
+        '<section class="kartu">' + rinciAcara(e) + kartuPoster(e.poster) +
+        '<p class="kecil" style="margin:12px 0 6px"><b>Invitation to forward</b> (with my registration link)</p>' +
+        '<div class="pesan-pratinjau">' + esc(teks).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="baris-tombol"><button class="tombol" data-salin-link="ev:' + esc(e.id_event) + '">Copy invitation</button><a class="tombol kedua" target="_blank" rel="noopener" href="' + esc(waLink('', teks)) + '">Share on WhatsApp</a></div>' +
+        '</section>';
+    }).join('') || '<section class="kartu"><p class="kosong-isi">No upcoming BOD or Lunch Networking yet.' + (isLT() ? ' Add one below.' : ' The launch team adds them here.') + '</p></section>';
+    var kelola = '';
+    if (isLT()) {
+      var semua = ACARA_BAGI.slice(0, 12);
+      kelola = '<div class="judul-bagian"><h2>All upcoming events</h2>' + (isLDC() ? '<button class="tombol kecil kedua" id="a-geser" type="button">Shift dates</button>' : '') + '<button class="tombol kecil" id="a-baru">Add event</button></div>' +
+        '<section class="kartu">' + (semua.length ? '<ul class="daftar">' + semua.map(function (e) {
+          return '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(e.jenis === 'BOD' ? 'BOD' : e.jenis === 'Lunch Networking' ? 'Lunch' : e.jenis) + ' ' + esc(e.jam_mulai) + '</b><span>' + (e.pembicara ? esc(e.pembicara) : 'No speaker yet') + (e.poster ? ' · poster set' : '') + (e.di_form ? ' · on the sign-up page' : '') + '</span></div>' +
+            '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button></li>';
+        }).join('') + '</ul>' : '<p class="kosong-isi">No upcoming events yet.</p>') + '</section>' +
+        '<p class="catatan-main">The sign-up page shows only the next Wednesday events, and updates by itself. Poster: paste a share link (Google Drive set to "Anyone with the link", or any https image link).</p>';
+    }
+    w.innerHTML = '<p class="kecil" style="margin:0 2px 12px">Get ready for the next Wednesday: the details, and an invitation ready to forward under the poster. Guests who register through it are recorded under my name.</p>' +
+      kartu + kartuLinkBagi(true) +
+      '<p class="catatan-main"><a class="tautan" href="#skrip">All scripts</a>: say hi, coffee session, after the visit, and more.</p>' + kelola;
+    pasangLinkBagi(w);
+    var segar = function () { tabNextEvent(w); };
+    w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(ACARA_BAGI.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
+    var ab = w.querySelector('#a-baru'); if (ab) ab.onclick = function () { lembarTambahAcara(segar); };
+    var ag = w.querySelector('#a-geser'); if (ag) ag.onclick = function () { lembarGeserAcara(segar); };
+  }
+
+  /* ---------- SCRIPTS: semua pesan dalam urutan perjalanan calon, untuk dibaca dan disalin.
+     Tidak mencatat apa pun. Mencatat undangan tetap lewat Invite pada nama calon di My list.
+     Isi mengikuti peran: H-1 untuk LT dan LDC, pesan kode akses untuk LDC. ---------- */
+  var skripBahasa = 'id', skripDekat = 'teman', skripNama = '', skripBidang = '';
+  // Pesan untuk calon yang diterima menjadi member. Kosong = bagian ini belum tampil.
+  var PESAN_DITERIMA = '';
+  async function layarSkrip(isi) {
+    isi.innerHTML = '<div class="muat" style="margin-top:22px"></div>';
+    var ac = await api('acara');
+    var acara = acaraUndang(ac && ac.ok ? ac.acara : []).slice(0, 2);
+    ACARA_BAGI = ac && ac.ok ? ac.acara : ACARA_BAGI;
+    gambarSkrip(isi, acara);
+  }
+  function gambarSkrip(isi, acara) {
+    var id = skripBahasa === 'id';
+    var nama = skripNama.trim() || (id ? '[Nama]' : '[Name]');
+    var bidang = skripBidang.trim() || (id ? '[bidang]' : '[classification]');
+    var teksAll = [];
+    function blok(judul, kapan, teks, catatan) {
+      var i = teksAll.push(teks) - 1;
+      return '<div class="skrip"><b>' + esc(judul) + '</b>' + (kapan ? '<span class="kecil">' + esc(kapan) + '</span>' : '') +
+        '<div class="pesan-pratinjau">' + esc(teks).replace(/\n/g, '<br>') + '</div>' +
+        (catatan ? '<p class="kecil redup" style="margin:6px 0 0">' + esc(catatan) + '</p>' : '') +
+        '<div class="baris-tombol"><button class="tombol kecil" data-salin-skrip="' + i + '">Copy</button><a class="tombol kecil kedua" target="_blank" rel="noopener" href="' + esc(waLink('', teks)) + '">WhatsApp</a></div></div>';
+    }
+    function langkah(no, judul, sub, isiBlok, buka) {
+      return '<details class="langkah-skrip"' + (buka ? ' open' : '') + '><summary><span class="no">' + no + '</span><span><b>' + esc(judul) + '</b><small>' + esc(sub) + '</small></span></summary>' + isiBlok + '</details>';
+    }
+    // Zoom untuk konfirmasi interview: sama dengan pesan Confirm di coffee session
+    var zoomUrl = S.atur.tautan_zoom_cs || S.atur.tautan_zoom_bod;
+    var zoomRinci = zoomUrl && zoomUrl === S.atur.tautan_zoom_bod ? (S.atur.zoom_bod_id ? '\nMeeting ID: ' + S.atur.zoom_bod_id : '') + (S.atur.zoom_bod_kode ? '\nPasscode: ' + S.atur.zoom_bod_kode : '') : '';
+    var zoom = zoomUrl ? (id ? '\n\nLink Zoom: ' : '\n\nZoom link: ') + zoomUrl + zoomRinci : '';
+    var kopi = function (l) { return buatPesanKopi(skripBahasa, skripDekat, l, nama, bidang, null); };
+    var no = 0, html = '';
+
+    html += langkah(++no, 'Say hi', 'First contact, before inviting anything', blok('Opener', 'A warm first message. Nothing is recorded.', buatSapaan(skripBahasa, skripDekat, nama, bidang)), true);
+    html += langkah(++no, 'When they reply', 'Answers to common questions and doubts', BALASAN.map(function (b) {
+      return blok(b[0].replace(/"/g, ''), '', balasanTeks(b, skripDekat), id ? '' : 'Available in Bahasa Indonesia only.');
+    }).join(''));
+    html += langkah(++no, 'Invite to a coffee session', '30 minutes with Coach Dedy, before or instead of Wednesday',
+      blok('1. Opener', 'Introduce the chapter and Coach Dedy.', kopi(0)) +
+      blok('2. Ask a time', 'Offer a day and time. Replace [day] and [time].', kopi(1)) +
+      blok('3. Confirm', 'Once the time is agreed. Book the slot through Invite so it shows in Schedule.', kopi(2) + zoom));
+    html += langkah(++no, 'Invite to BOD or Lunch Networking', 'Forward under the poster, with my registration link',
+      acara.length ? acara.map(function (e) {
+        return blok((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ', ' + tglPendek(e.tanggal), 'Guests who register through this link appear under my name.', pesanUndanganAcara(e, linkAcara(e)), id ? 'This invitation is in English.' : '');
+      }).join('') : '<p class="kosong-isi">No upcoming Wednesday event yet. It appears here once the launch team adds it.</p>');
+    if (isLT()) {
+      var e0 = acara[0];
+      html += langkah(++no, 'Day-before reminder', 'Launch team: confirm registered guests, with Zoom details',
+        e0 ? blok('Confirm attendance', 'Send the day before. In the app: Team, Check-in, Confirm on the guest.', pesanKonfirmasi({ nama: nama, pengundang_lengkap: id ? '[pengundang]' : '[inviter]' }, e0), id ? '' : 'Available in Bahasa Indonesia only.')
+           : '<p class="kosong-isi">Appears once there is an upcoming Wednesday event.</p>');
+    }
+    html += langkah(++no, 'Invite to the interview', 'After they visited: thank them, then set the interview',
+      blok('1. After visit', 'Thank them and ask if they are ready for the next step.', kopi('pasca')) +
+      blok('2. Confirm the time', 'Once the time is agreed. In the app: Team, Interviews, Present, Set interview.', kopi(2) + zoom));
+    if (PESAN_DITERIMA) html += langkah(++no, 'Accepted', 'When they are accepted as a member', blok('Welcome', '', PESAN_DITERIMA.replace(/\{nama\}/g, nama)));
+    if (isLDC()) html += langkah(++no, 'Access code', 'LDC: send the app code to a member or launch team', blok('Code message', 'In the app: More, People, Send. The real code is filled in there.', pesanKode(nama, 'ABC123')));
+
+    isi.innerHTML = '<a class="kembali" href="#undang">&#8249; My list</a>' +
+      '<div class="sapa"><h1>Scripts</h1><p class="kecil">Every message in order, from the first hello to joining. Read and copy. To record an invitation, use Invite on the name in My list.</p></div>' +
+      '<section class="kartu skrip-atur">' +
+        '<div class="pilihan" style="margin-bottom:10px">' + [['id', 'Bahasa Indonesia'], ['en', 'English']].map(function (b) { return '<button type="button" data-bhs="' + b[0] + '" aria-pressed="' + (b[0] === skripBahasa) + '">' + b[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="pilihan" style="margin-bottom:10px">' + KEDEKATAN.map(function (g) { return '<button type="button" data-dkt="' + g[0] + '" aria-pressed="' + (g[0] === skripDekat) + '">' + g[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="dua-isian"><label class="isian"><span>Guest name (optional)</span><input id="sk-nama" autocomplete="off" value="' + esc(skripNama) + '" placeholder="' + (id ? '[Nama]' : '[Name]') + '"></label>' +
+        '<label class="isian"><span>Classification (optional)</span><input id="sk-bidang" autocomplete="off" value="' + esc(skripBidang) + '" placeholder="' + (id ? '[bidang]' : '[classification]') + '"></label></div>' +
+      '</section>' + html;
+
+    isi.querySelectorAll('[data-bhs]').forEach(function (b) { b.onclick = function () { skripBahasa = b.dataset.bhs; gambarSkrip(isi, acara); }; });
+    isi.querySelectorAll('[data-dkt]').forEach(function (b) { b.onclick = function () { skripDekat = b.dataset.dkt; gambarSkrip(isi, acara); }; });
+    // nama dan bidang: gambar ulang setelah berhenti mengetik, fokus dikembalikan
+    var tunda = null;
+    ['sk-nama', 'sk-bidang'].forEach(function (idIn) {
+      var inp = isi.querySelector('#' + idIn);
+      inp.oninput = function () {
+        if (idIn === 'sk-nama') skripNama = inp.value; else skripBidang = inp.value;
+        clearTimeout(tunda);
+        tunda = setTimeout(function () {
+          var terbuka = [].map.call(isi.querySelectorAll('details.langkah-skrip'), function (d) { return d.open; });
+          var pos = inp.selectionStart;
+          gambarSkrip(isi, acara);
+          isi.querySelectorAll('details.langkah-skrip').forEach(function (d, i) { d.open = !!terbuka[i]; });
+          var baru = isi.querySelector('#' + idIn); baru.focus(); try { baru.setSelectionRange(pos, pos); } catch (e) {}
+        }, 400);
+      };
+    });
+    isi.querySelectorAll('[data-salin-skrip]').forEach(function (b) { b.onclick = function () { salinTeks(teksAll[Number(b.dataset.salinSkrip)]); toast('Message copied.'); }; });
   }
 
   /* ---------- PAPAN ---------- */
@@ -1909,7 +2061,7 @@
     var ac = await api('acaraCheckin');
     if (!ac.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(ac.pesan) + '</p>'; return; }
     var daftarAc = ac.acara || [];
-    if (!daftarAc.length) { w.innerHTML = '<p class="kosong-isi">No events in the last three weeks or the next two. Add them in More, Announcements, Add event.</p>'; return; }
+    if (!daftarAc.length) { w.innerHTML = '<p class="kosong-isi">No events in the last three weeks or the next two. Add them in Event, Next event, Add event.</p>'; return; }
     if (!daftarAc.some(function (e) { return e.id_event === acaraRabu; })) {
       // acara hari ini, kalau tidak ada yang terdekat berikutnya, kalau tidak ada yang terakhir
       var pilihan = daftarAc.filter(function (e) { return e.tanggal === ac.hari_ini; })[0] || daftarAc.filter(function (e) { return e.tanggal > ac.hari_ini; })[0] || daftarAc[daftarAc.length - 1];
@@ -2084,28 +2236,17 @@
 
   /* ---------- Announce: pengumuman dan info acara ---------- */
   async function subInfo(w) {
-    var h = await Promise.all([api('pengumuman'), api('acara')]);
-    var pg = h[0], ac = h[1];
+    var pg = await api('pengumuman');
     if (!pg.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(pg.pesan) + '</p>'; return; }
-    var acara = (ac.acara || []).slice(0, 12);
     w.innerHTML =
       '<div class="judul-bagian"><h2>Announcements</h2><button class="tombol kecil" id="p-baru">New</button></div>' +
       '<section class="kartu">' + (pg.pengumuman.length ? '<ul class="daftar">' + pg.pengumuman.map(function (a) {
         return '<li><div class="utama"><b>' + esc(a.judul) + '</b><span>' + esc(lalu(a.tanggal_tayang)) + ' · by ' + esc(a.oleh) + (a.tanggal_berakhir ? ' · until ' + esc(tglPendek(a.tanggal_berakhir)) : '') + '</span></div>' +
           '<button class="tombol kecil kedua" data-ubah="' + esc(a.id_pengumuman) + '">Edit</button><button class="tombol kecil kedua" data-hapus="' + esc(a.id_pengumuman) + '">Remove</button></li>';
       }).join('') + '</ul>' : '<p class="kosong-isi">No active announcements. Members see announcements on Home.</p>') + '</section>' +
-      '<div class="judul-bagian"><h2>Events</h2>' + (isLDC() ? '<button class="tombol kecil kedua" id="a-geser" type="button">Shift dates</button>' : '') + '<button class="tombol kecil" id="a-baru">Add event</button></div>' +
-      '<p class="kecil" style="margin:-4px 2px 10px">The sign-up page shows only the next Wednesday events (BOD and Lunch Networking). The list updates by itself.</p>' +
-      '<section class="kartu">' + (acara.length ? '<ul class="daftar">' + acara.map(function (e) {
-        return '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(e.jenis === 'BOD' ? 'BOD' : 'Lunch') + ' ' + esc(e.jam_mulai) + '</b><span>' + (e.pembicara ? esc(e.pembicara) : 'No speaker yet') + (e.poster ? ' · poster set' : '') + '</span></div>' +
-          '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button></li>';
-      }).join('') + '</ul>' : '<p class="kosong-isi">No upcoming events in the sheet yet.</p>') + '</section>' +
-      '<p class="catatan-main">Poster: paste a share link (Google Drive set to "Anyone with the link", or any https image link).</p>';
+      '<p class="catatan-main">Wednesday events, speakers and posters are set in <a class="tautan" href="#minggu-next">Event, Next event</a>.</p>';
     var segar = function () { subInfo(w); };
     w.querySelector('#p-baru').onclick = function () { lembarPengumuman(null, segar); };
-    w.querySelector('#a-baru').onclick = function () { lembarTambahAcara(segar); };
-    var ag = w.querySelector('#a-geser');
-    if (ag) ag.onclick = function () { lembarGeserAcara(segar); };
     w.querySelectorAll('[data-ubah]').forEach(function (b) { b.onclick = function () { lembarPengumuman(pg.pengumuman.filter(function (a) { return a.id_pengumuman === b.dataset.ubah; })[0], segar); }; });
     w.querySelectorAll('[data-hapus]').forEach(function (b) {
       b.onclick = async function () {
@@ -2115,7 +2256,6 @@
         toast('Announcement removed.'); segar();
       };
     });
-    w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(acara.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
   }
 
   function lembarPengumuman(a, segarkan) {
@@ -2228,14 +2368,24 @@
       });
   }
 
+  /* More: dikelompokkan. Chapter (orang dan pengumuman), Review (Insights), Admin (khusus LDC). */
   function subLainnya(w) {
-    var item = [['info', 'Announcements', 'Write announcements, set speaker and poster'], ['wawasan', 'Insights', isLDC() ? 'Summary, regroup, round history' : 'Regroup and round history']];
-    if (isLDC()) item.unshift(['orang', 'People', 'Everyone since the start, teams, codes, add launch team or a member']);
-    else item.unshift(['kontak', 'Contacts', 'Name, classification and phone of members and prospects']);
-    if (isLDC()) item.push(['atur', 'Settings', 'Phase, dates, targets, teams, driver rules']);
-    w.innerHTML = '<section class="kartu"><ul class="daftar">' + item.map(function (x) {
-      return '<li><a class="ketuk" href="#tim-' + x[0] + '" style="flex:1;min-width:0;display:block"><div class="utama"><b>' + x[1] + '</b><span>' + x[2] + '</span></div></a></li>';
-    }).join('') + '</ul></section>';
+    var grup = [
+      ['Chapter', [
+        isLDC() ? ['orang', 'People', 'Everyone since the start, access codes, teams, add launch team or a member'] : ['kontak', 'People', 'Name, classification and phone of members and prospects'],
+        ['info', 'Announcements', 'Shown on everyone\'s Home']
+      ]],
+      ['Review', [
+        ['wawasan', 'Insights', isLDC() ? 'Summary, regroup, round history' : 'Regroup and round history']
+      ]]
+    ];
+    if (isLDC()) grup.push(['Admin', [['atur', 'Settings', 'Phase, dates, Zoom, targets, teams, driver rules'], ['data', 'Sheet data', 'Read-only view of the sheet tabs']]]);
+    w.innerHTML = grup.map(function (g) {
+      return '<div class="judul-bagian"><h2>' + g[0] + '</h2></div><section class="kartu"><ul class="daftar">' + g[1].map(function (x) {
+        return '<li><a class="ketuk" href="#tim-' + x[0] + '" style="flex:1;min-width:0;display:block"><div class="utama"><b>' + x[1] + '</b><span>' + x[2] + '</span></div></a></li>';
+      }).join('') + '</ul></section>';
+    }).join('') +
+    '<p class="catatan-main">Events and invitation texts are in <a class="tautan" href="#minggu-next">Event</a>. All message scripts are in <a class="tautan" href="#skrip">Scripts</a>.</p>';
   }
   /* ---------- Insights: Summary (LDC), Regroup, Rounds dalam satu tempat ---------- */
   var tabWawasan = 'regroup';

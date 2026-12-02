@@ -1148,7 +1148,7 @@
   /* ---------- coffee session: templat dan lembar pemesanan ----------
      Dari panduan "Let's Invite Visitor" bagian Coffee Session: 3 pesan (pembuka, ajak waktu, konfirmasi).
      "lain" = pengirim memperkenalkan pewawancara, "diri" = pengirim sendiri yang mewawancara. */
-  var LANGKAH_KOPI = [['1', 'Opener'], ['2', 'Ask a time'], ['3', 'Confirm']];
+  var LANGKAH_KOPI = [['1', 'Opener'], ['2', 'Ask a time'], ['3', 'Confirm'], ['4', 'Short form']];
   var KOPI_ID = {
     dekat: {
       pasca: 'Halo {tamu}, makasih ya udah dateng ke pertemuan kemarin! Gimana kesan lu? Kalau tertarik gabung, langkah berikutnya ngobrol santai sekitar 30 menit sama {rekanPendek} biar lu dapet gambaran lengkapnya. Kira-kira kapan lu ada waktu? Nanti gue atur.',
@@ -1228,6 +1228,95 @@
     return isiToken(set[diri ? 'diri' : 'lain'][langkah], d);
   }
 
+  /* Pesan data singkat untuk proses membership, dikirim saat mengundang coffee session atau interview. */
+  function pesanDataSingkat(bahasa, namaTamu) {
+    var sl = salamSekarang();
+    if (bahasa === 'en') return 'Good ' + sl.en + ' ' + namaTamu + ',\n\nAs part of the BNI Optima membership process, please fill in this short form 🙏🏻\n\nFull name :\nWhatsApp number :\nEmail :\nCompany name :\nBusiness field / classification :\nYears in operation :\nAre you one of the owners, or named in the company deed? Yes / No';
+    return 'Selamat ' + sl.id + ' ' + namaTamu + ',\n\nSebagai bagian dari proses membership BNI Optima, mohon mengisi data singkat ini 🙏🏻\n\nNama lengkap :\nNo. WA :\nEmail :\nNama perusahaan :\nBidang usaha/ klasifikasi bisnis :\nLama beroperasi :\nApakah Anda salah satu pemilik atau ada di akte perusahaan? Ya/ Tidak';
+  }
+  /* Pesan diterima sebagai Core Member (khusus LDC). Kurs KMK dan due date diisi manual setiap kali.
+     Total = USD 920 (application, membership, PPN) x kurs KMK + Rp 500.000 (training bundle). Masa kurs: Rabu sampai Selasa minggu ini. */
+  var BIAYA_USD = 920, BIAYA_TRAINING = 500000;
+  function rupiah(n) { return 'Rp. ' + Math.round(n).toLocaleString('id-ID') + ',-'; }
+  function masaKurs(acuan) {
+    var w = wib(acuan.toISOString()), mundur = (w.getUTCDay() - 3 + 7) % 7;
+    var a = new Date(w.getTime() - mundur * 864e5), z = new Date(a.getTime() + 6 * 864e5);
+    function t(d) { return d.getUTCDate() + ' ' + BULAN_ID[d.getUTCMonth()] + (d.getUTCFullYear() !== z.getUTCFullYear() ? ' ' + d.getUTCFullYear() : ''); }
+    return t(a) + ' - ' + t(z) + ' ' + z.getUTCFullYear();
+  }
+  function tglIDTanpaHari(iso) { if (!iso) return '[due date]'; var d = new Date(iso + 'T00:00:00Z'); return d.getUTCDate() + ' ' + BULAN_ID[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function pesanDiterima(d) {
+    var kurs = Number(String(d.kurs || '').replace(/[^\d]/g, ''));
+    var total = kurs ? rupiah(BIAYA_USD * kurs + BIAYA_TRAINING) : '[total]';
+    return 'Selamat ' + salamSekarang().id + ' ' + d.sapaan + ' ' + d.nama + ',\n\n' +
+      'Saya ingin mengucapkan selamat, ' + d.sapaan + ' ' + d.nama + ' telah diterima untuk bergabung sebagai Core Member di BNI Optima!\n\n' +
+      'Business classification:\n' + (d.klasifikasi || '[classification]') + '\n\n' +
+      'Business Name:\n' + (d.usaha || '[business name]') + '\n\n' +
+      'Sponsor: ' + (d.sponsor || '[sponsor]') + '\n\n' +
+      'Beberapa dokumen member yang dibutuhkan adalah sbb:\n\n- Application form\n- Copy KTP member\n- Copy NPWP\n- NIB Perusahaan\n- Website / Company Profile\n- Foto profile dengan work attire (Jas/ Blazer)\n- Bukti Transfer membership\n\n' +
+      'Membership Fee and Members Training Annual Bundle mengikuti Rate KMK sbb:\n\n' + masaKurs(new Date()) + '\n1 USD = ' + (kurs ? rupiah(kurs) : '[kurs KMK]') + '\n\n' +
+      'Total ' + total + '\n\n' +
+      'PT Inapola Tata Niaga Nusantara\n2885998168\nBank BCA\n\nTransfer Message:\nOptima_nama Member\n\n' +
+      'Due date pembayaran:\n' + tglIDTanpaHari(d.jatuhTempo) + '\n\n' +
+      'Meeting BNI Optima adalah via zoom setiap hari Rabu, jam 7:30-9:30 WIB.\n\n' +
+      'Catatan:\nChapter fund sebesar Rp 1.200.000 rupiah (100 ribu / bulan) yang perlu dibayarkan kepada bendahara chapter setelah chapter launch. Dana tersebut digunakan untuk aktifitas member untuk networking onsite, retreat dan pengiriman tanda kasih kepada member yang berulang tahun, berduka atau peresmian bisnis.\n\n' +
+      'Terima kasih.\n\nRegards,\n' + (S.profil.nama || 'Dedy Dahlan') + '\nLaunch Director Consultant\nBNI Optima - Jakarta Barat';
+  }
+  function tambahHari(n) { return new Date(Date.now() + 7 * 36e5 + n * 864e5).toISOString().slice(0, 10); }
+  /* Lembar pesan diterima: dibuka LDC dari tombol Applied. Mengirim lewat WhatsApp juga menandai Applied. */
+  function lembarDiterima(c, sudahApplied, selesai) {
+    var bidangKursi = c.bidang && !/^Undecided/.test(c.bidang) ? c.bidang : '';
+    var st = { sapaan: 'Pak', nama: c.nama.split(/\s+/)[0], klasifikasi: bidangKursi || c.bisnis || '', usaha: bidangKursi ? (c.bisnis || '') : '', sponsor: c.sponsor_nama || '', kurs: '', jatuhTempo: tambahHari(4) };
+    bukaLembar('<h2>Accepted: ' + esc(c.nama) + '</h2><p class="kecil" style="margin:4px 0 12px">The acceptance message with fees and documents. Fill in this week\'s KMK rate and the due date.</p>' +
+      '<div class="pilihan" style="margin-bottom:10px">' + ['Pak', 'Bu'].map(function (x) { return '<button type="button" data-sapa="' + x + '" aria-pressed="' + (x === st.sapaan) + '">' + x + '</button>'; }).join('') + '</div>' +
+      '<div class="dua-isian"><label class="isian"><span>KMK rate (1 USD in Rp)</span><input id="d-kurs" inputmode="numeric" placeholder="18155" autocomplete="off"></label>' +
+      '<label class="isian"><span>Due date</span><input id="d-tempo" type="date" value="' + esc(st.jatuhTempo) + '"></label></div>' +
+      '<p class="kecil" style="margin:-6px 2px 10px">Rate: <a class="tautan" href="https://fiskal.kemenkeu.go.id/informasi-publik/kurs-pajak" target="_blank" rel="noopener">Kurs Pajak, Kemenkeu</a>. Total = USD ' + BIAYA_USD + ' x rate + Rp 500.000 training. <b id="d-total"></b></p>' +
+      '<details class="lipat" style="margin-bottom:10px"><summary><span>Name, classification, business, sponsor</span><em>edit</em></summary>' +
+        '<label class="isian"><span>Name in the greeting</span><input id="d-nama" value="' + esc(st.nama) + '"></label>' +
+        '<label class="isian"><span>Business classification</span><input id="d-klas" value="' + esc(st.klasifikasi) + '"></label>' +
+        '<label class="isian"><span>Business name</span><input id="d-usaha" value="' + esc(st.usaha) + '"></label>' +
+        '<label class="isian"><span>Sponsor</span><input id="d-sponsor" value="' + esc(st.sponsor) + '" placeholder="Example: BNI Indonesia"></label></details>' +
+      '<textarea id="d-pesan" class="pesan-undangan" rows="12"></textarea>' +
+      '<p class="sorot-kecil">Attach the Application Form PDF in WhatsApp before sending.</p>' +
+      '<p class="pesan-salah" id="salah" hidden></p>' +
+      '<div class="baris-tombol" style="margin-top:10px"><button class="tombol" id="d-wa">Open WhatsApp' + (sudahApplied ? '' : ' and mark Applied') + '</button><button class="tombol kedua" id="d-salin">Copy</button></div>',
+      function (el) {
+        var ta = el.querySelector('#d-pesan');
+        function segar() {
+          st.kurs = el.querySelector('#d-kurs').value; st.jatuhTempo = el.querySelector('#d-tempo').value;
+          st.nama = el.querySelector('#d-nama').value.trim(); st.klasifikasi = el.querySelector('#d-klas').value.trim();
+          st.usaha = el.querySelector('#d-usaha').value.trim(); st.sponsor = el.querySelector('#d-sponsor').value.trim();
+          var k = Number(String(st.kurs).replace(/[^\d]/g, ''));
+          el.querySelector('#d-total').textContent = k ? 'Total ' + rupiah(BIAYA_USD * k + BIAYA_TRAINING) + '.' : '';
+          ta.value = pesanDiterima(st);
+          el.querySelector('#salah').hidden = true;
+        }
+        segar();
+        ['#d-kurs', '#d-tempo', '#d-nama', '#d-klas', '#d-usaha', '#d-sponsor'].forEach(function (q) { el.querySelector(q).oninput = segar; });
+        el.querySelectorAll('[data-sapa]').forEach(function (b) { b.onclick = function () { st.sapaan = b.dataset.sapa; el.querySelectorAll('[data-sapa]').forEach(function (z) { z.setAttribute('aria-pressed', z === b); }); segar(); }; });
+        function cek() {
+          var s = el.querySelector('#salah'), k = Number(String(st.kurs).replace(/[^\d]/g, ''));
+          if (!k) { s.textContent = 'Fill in this week\'s KMK rate first.'; s.hidden = false; return false; }
+          if (!st.jatuhTempo) { s.textContent = 'Fill in the due date first.'; s.hidden = false; return false; }
+          s.hidden = true; return true;
+        }
+        el.querySelector('#d-salin').onclick = function () { if (!cek()) return; salinTeks(ta.value, ta); toast('Message copied. Attach the form PDF.'); };
+        el.querySelector('#d-wa').onclick = async function () {
+          if (!cek()) return;
+          var jendela = window.open(waLink(c.whatsapp, ta.value), '_blank');
+          if (!sudahApplied) {
+            var h = await api('tindakLanjut', { id_orang: c.id_orang, tahap: 'Applied' });
+            if (!h.ok) { toast(h.pesan); return; }
+            sudahApplied = true;
+            toast(c.nama.split(/\s+/)[0] + ' marked Applied. Tap Joined once payment is in.');
+          }
+          if (!jendela) location.href = waLink(c.whatsapp, ta.value);
+          if (selesai) selesai();
+        };
+      });
+  }
+
   function timSlot(z) { return (z.pic_ldc ? 'Coach Dedy' : z.pic) + (z.pendamping && z.pendamping.length ? ' + ' + z.pendamping.join(', ') : ''); }
 
   /* o: {id_orang, nama, whatsapp, bidang, bisnis, tahap, idSlot?, segarkan} */
@@ -1241,8 +1330,8 @@
     var dipesan = r.slot.filter(function (s) { return s.id_orang === o.id_orang && s.status === 'Terisi' && new Date(s.waktu).getTime() > sekarang; })[0] || null;
     var kosong = r.slot.filter(function (s) { return s.status === 'Kosong' && new Date(s.waktu).getTime() > sekarang; });
     var pasca = o.tahap === 'Attended';   // sudah hadir di Rabu: pesan setelah kunjungan, bukan pembuka dingin
-    var LANGKAH_PAKAI = pasca ? [['1', 'After visit'], ['2', 'Confirm']] : LANGKAH_KOPI;
-    var st = { dekat: 'teman', bahasa: 'id', langkah: dipesan ? LANGKAH_PAKAI.length - 1 : 0, pilih: o.idSlot || (dipesan ? '' : ''), lain: '', wa: o.whatsapp || '' };
+    var LANGKAH_PAKAI = pasca ? [['1', 'After visit'], ['2', 'Confirm'], ['3', 'Short form']] : LANGKAH_KOPI;
+    var st = { dekat: 'teman', bahasa: 'id', langkah: dipesan ? LANGKAH_PAKAI.length - 2 : 0, pilih: o.idSlot || (dipesan ? '' : ''), lain: '', wa: o.whatsapp || '' };
     if (!st.pilih && !dipesan && kosong.length) st.pilih = kosong[0].id_slot;
     function waktuDipilih() {
       if (st.pilih === 'lain') return st.lain ? { waktu: new Date(st.lain + ':00+07:00').toISOString(), tempat: 'Zoom', pic: isLT() ? S.profil.nama_depan : 'Coach Dedy', pic_id: isLT() ? S.profil.id_orang : '', pic_ldc: isLT() ? isLDC() : true } : null;
@@ -1265,7 +1354,7 @@
       '<p class="kecil" style="margin-bottom:6px">How close are you to ' + esc(depan) + '?</p><div class="pilihan" id="k-dekat" style="margin-bottom:12px">' + KEDEKATAN.map(function (g) {
         return '<button type="button" data-dekat="' + g[0] + '" aria-pressed="' + (g[0] === st.dekat) + '">' + g[1] + '</button>';
       }).join('') + '<button type="button" id="k-bhs" class="bahasa" aria-label="Switch message language">ID | EN</button></div>' +
-      '<div class="seg langkah-seg ' + (pasca ? 'dua' : 'tiga') + '" id="k-langkah">' + LANGKAH_PAKAI.map(function (g, i) {
+      '<div class="seg langkah-seg ' + (pasca ? 'tiga' : 'empat') + '" id="k-langkah">' + LANGKAH_PAKAI.map(function (g, i) {
         return '<button type="button" data-langkah="' + i + '" aria-selected="' + (i === st.langkah) + '"><b>' + g[0] + '</b><span>' + g[1] + '</span></button>';
       }).join('') + '</div>' +
       '<p class="kecil redup" id="k-petunjuk" style="margin:8px 2px"></p>' +
@@ -1276,9 +1365,9 @@
       '<details class="lipat" style="margin-top:14px"><summary><span>If they hesitate or ask</span><em>replies</em></summary><div id="k-balasan"></div></details>',
       function (el) {
         var ta = el.querySelector('#k-pesan');
-        var petunjuk = pasca ? ['Thank them for coming and ask when they have time for the interview.', 'Send this after the time is booked. It carries the time and the Zoom link.'] : ['Start the conversation. Wait for a reply before the next one.', 'Offer the time you picked above.', 'Send this after the time is booked.'];
+        var petunjuk = pasca ? ['Thank them for coming and ask when they have time for the interview.', 'Send this after the time is booked. It carries the time and the Zoom link.', 'Ask for their short data before the interview.'] : ['Start the conversation. Wait for a reply before the next one.', 'Offer the time you picked above.', 'Send this after the time is booked.', 'Ask for their short data before the coffee session.'];
         function segar() {
-          ta.value = buatPesanKopi(st.bahasa, st.dekat, pasca ? (st.langkah === 0 ? 'pasca' : 2) : st.langkah, depan, bidang, waktuDipilih());
+          ta.value = st.langkah === LANGKAH_PAKAI.length - 1 ? pesanDataSingkat(st.bahasa, depan) : buatPesanKopi(st.bahasa, st.dekat, pasca ? (st.langkah === 0 ? 'pasca' : 2) : st.langkah, depan, bidang, waktuDipilih());
           el.querySelector('#k-petunjuk').textContent = 'Message ' + (st.langkah + 1) + ' of ' + LANGKAH_PAKAI.length + '. ' + petunjuk[st.langkah];
           el.querySelector('#k-lain').hidden = st.pilih !== 'lain';
           var tb = el.querySelector('#k-pesan-slot');
@@ -1607,8 +1696,6 @@
      Tidak mencatat apa pun. Mencatat undangan tetap lewat Invite pada nama calon di My list.
      Isi mengikuti peran: H-1 untuk LT dan LDC, pesan kode akses untuk LDC. ---------- */
   var skripBahasa = 'id', skripDekat = 'teman', skripNama = '', skripBidang = '';
-  // Pesan untuk calon yang diterima menjadi member. Kosong = bagian ini belum tampil.
-  var PESAN_DITERIMA = '';
   async function layarSkrip(isi) {
     isi.innerHTML = '<div class="muat" style="margin-top:22px"></div>';
     var ac = await api('acara');
@@ -1645,7 +1732,8 @@
     html += langkah(++no, 'Invite to a coffee session', '30 minutes with Coach Dedy, before or instead of Wednesday',
       blok('1. Opener', 'Introduce the chapter and Coach Dedy.', kopi(0)) +
       blok('2. Ask a time', 'Offer a day and time. Replace [day] and [time].', kopi(1)) +
-      blok('3. Confirm', 'Once the time is agreed. Book the slot through Invite so it shows in Schedule.', kopi(2) + zoom));
+      blok('3. Confirm', 'Once the time is agreed. Book the slot through Invite so it shows in Schedule.', kopi(2) + zoom) +
+      blok('4. Short form', 'Ask for their short data before the coffee session.', pesanDataSingkat(skripBahasa, nama)));
     html += langkah(++no, 'Invite to BOD or Lunch Networking', 'Forward under the poster, with my registration link',
       acara.length ? acara.map(function (e) {
         return blok((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ', ' + tglPendek(e.tanggal), 'Guests who register through this link appear under my name.', pesanUndanganAcara(e, linkAcara(e)), id ? 'This invitation is in English.' : '');
@@ -1658,8 +1746,9 @@
     }
     html += langkah(++no, 'Invite to the interview', 'After they visited: thank them, then set the interview',
       blok('1. After visit', 'Thank them and ask if they are ready for the next step.', kopi('pasca')) +
-      blok('2. Confirm the time', 'Once the time is agreed. In the app: Team, Interviews, Present, Set interview.', kopi(2) + zoom));
-    if (PESAN_DITERIMA) html += langkah(++no, 'Accepted', 'When they are accepted as a member', blok('Welcome', '', PESAN_DITERIMA.replace(/\{nama\}/g, nama)));
+      blok('2. Confirm the time', 'Once the time is agreed. In the app: Team, Interviews, Present, Set interview.', kopi(2) + zoom) +
+      blok('3. Short form', 'Ask for their short data before the interview.', pesanDataSingkat(skripBahasa, nama)));
+    if (isLDC()) html += langkah(++no, 'Accepted', 'LDC: after the interview, with fees and documents', blok('Acceptance', 'In the app: Team, Interviews, To interview, Applied. There the KMK rate and due date are filled in. Attach the Application Form PDF.', pesanDiterima({ sapaan: 'Pak', nama: nama, klasifikasi: '', usaha: '', sponsor: '', kurs: '', jatuhTempo: '' }), id ? '' : 'Available in Bahasa Indonesia only.'));
     if (isLDC()) html += langkah(++no, 'Access code', 'LDC: send the app code to a member or launch team', blok('Code message', 'In the app: More, People, Send. The real code is filled in there.', pesanKode(nama, 'ABC123')));
 
     isi.innerHTML = '<a class="kembali" href="#undang">&#8249; My list</a>' +
@@ -1920,6 +2009,7 @@
       t.onclick = async function () {
         var c = cari(t.dataset.id);
         if (t.dataset.aksi === 'jadwal') return lembarKopi({ id_orang: c.id_orang, nama: c.nama, whatsapp: c.whatsapp, bidang: c.bidang, bisnis: c.bisnis, tahap: c.tahap, segarkan: function () { segCalon = 'cs'; subCalon(w); } });
+        if (t.dataset.aksi === 'apply' && isLDC()) return lembarDiterima(c, false, function () { segCalon = 'done'; subCalon(w); });
         if (t.dataset.aksi === 'apply') {
           var ha = await api('tindakLanjut', { id_orang: c.id_orang, tahap: 'Applied' });
           if (!ha.ok) return toast(ha.pesan);

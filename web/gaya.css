@@ -558,3 +558,5 @@ details.langkah-skrip[open] > summary { border-bottom: 1px solid var(--garis); }
 .skrip > b { display: block; }
 .skrip > .kecil { display: block; margin-top: 2px; }
 .skrip .baris-tombol { margin-top: 0; }
+.langkah-seg.empat { grid-template-columns: repeat(4, 1fr); }
+.sorot-kecil { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--merah-muda); color: var(--merah); font-size: 13px; font-weight: 700; }

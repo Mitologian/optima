@@ -545,6 +545,29 @@
     var m = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/^https:\/\/drive\.google\.com\/open\?id=([\w-]+)/);
     return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
   }
+  /* Poster sebagai file untuk dibagikan bersama teks (lembar berbagi HP, lalu pilih WhatsApp).
+     Gambar diambil lebih dulu saat layar dibuka, karena berbagi harus terjadi langsung saat diketuk.
+     Bila HP atau sumber gambar tidak mengizinkan, kembali ke teks saja. */
+  var POSTER_FILE = {};
+  function siapkanPoster(u) {
+    if (!u || POSTER_FILE[u] !== undefined || !navigator.canShare) return;
+    POSTER_FILE[u] = null;
+    fetch(urlPoster(u), { mode: 'cors' }).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+      if (!b || !/^image\//.test(b.type)) return;
+      var f = new File([b], 'poster.' + (b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'), { type: b.type });
+      if (navigator.canShare({ files: [f] })) POSTER_FILE[u] = f;
+    }).catch(function () {});
+  }
+  function bisaBagiPoster(u) { return !!(u && POSTER_FILE[u]); }
+  // true bila lembar berbagi terbuka (atau dibatalkan pengguna), false bila harus kembali ke teks saja
+  async function bagiPoster(u, teks) {
+    var f = POSTER_FILE[u];
+    if (!f) return false;
+    salinTeks(teks);   // cadangan: sebagian HP membuang teks saat ada gambar, jadi teks juga ada di papan klip
+    try { await navigator.share({ files: [f], text: teks }); return true; }
+    catch (e) { return e && e.name === 'AbortError'; }
+  }
+
   function kartuPoster(u) {
     if (!u) return '';
     var ok = /^https:\/\//i.test(u) || /^data:image\//i.test(u);
@@ -1047,15 +1070,25 @@
       '<p class="kecil" id="u-info" style="margin:4px 0 12px">' + (st.tercatat ? 'Invitation recorded. The message can be sent again if needed.' : 'Pick the date, then send the message. The invitation is recorded when it is sent.') + '</p>' +
       '<div id="u-ev" style="margin-bottom:12px"></div>' +
       (st.wa ? '' : '<label class="isian"><span>WhatsApp ' + esc(depan) + '</span><input id="u-wa" inputmode="tel" placeholder="08..." autocomplete="off"></label>') +
+      '<div id="u-poster"></div>' +
       '<textarea id="u-pesan" class="pesan-undangan" rows="12"></textarea>' +
       '<p class="kecil redup" style="margin:6px 2px 0">The text can be edited. The link is personal: ' + esc(depan) + ' shows up in My list as soon as the registration is filled in.</p>' +
       '<p class="pesan-salah" id="salah" hidden></p>' +
+      '<div class="baris-tombol" style="margin-top:10px" id="u-poster-bag" hidden><button class="tombol" id="u-poster-kirim">Send with poster</button></div>' +
       '<div class="baris-tombol" style="margin-top:10px"><button class="tombol" id="u-wa-buka">Open WhatsApp</button><button class="tombol kedua" id="u-salin">Copy message</button></div>' +
       '<p class="kecil redup" id="u-manual-bag" style="margin:10px 2px 0"' + (st.tercatat ? ' hidden' : '') + '>Sent your own message with the link? <button type="button" id="u-manual" class="tautan-tombol">Mark as invited</button>' +
       ' · <button type="button" id="u-sapa" class="tautan-tombol">Need an opener? Say hi first</button></p>',
       function (el) {
         var ta = el.querySelector('#u-pesan');
-        function segarPesan() { var e = acaraDipilih(); if (e) ta.value = pesanUndanganAcara(e, linkAcara(e)); }
+        function segarPesan() {
+          var e = acaraDipilih(); if (!e) return;
+          ta.value = pesanUndanganAcara(e, linkAcara(e));
+          el.querySelector('#u-poster').innerHTML = kartuPoster(e.poster);
+          siapkanPoster(e.poster);
+          var bag = el.querySelector('#u-poster-bag');
+          bag.hidden = !e.poster || !navigator.canShare;
+          el.querySelector('#u-wa-buka').className = bag.hidden ? 'tombol' : 'tombol kedua';
+        }
         function gambarAcara() {
           var w = el.querySelector('#u-ev');
           if (st.tercatat) { var e = acaraDipilih(), it = e ? itemAcara(e) : null; w.innerHTML = it ? '<div class="kal-tetap"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(it.judul) + '</b><small>' + esc(it.sub) + '</small></div>' : ''; return; }
@@ -1083,6 +1116,16 @@
         el.querySelector('#u-salin').onclick = async function () {
           if (!(await catat())) return;
           salinTeks(ta.value, ta); toast('Message copied. Paste it in WhatsApp.');
+        };
+        // Kirim dengan poster: lembar berbagi dibuka langsung saat diketuk (lalu pilih WhatsApp dan orangnya), undangan dicatat sesudahnya.
+        el.querySelector('#u-poster-kirim').onclick = async function () {
+          var e = acaraDipilih(), s = el.querySelector('#salah'), kolom = el.querySelector('#u-wa');
+          if (!st.tercatat && !(kolom ? kolom.value : st.wa)) { s.textContent = 'Enter the WhatsApp number first.'; s.hidden = false; return; }
+          if (!bisaBagiPoster(e.poster)) { s.textContent = 'The poster is still loading, or this device cannot attach it. Try again in a moment, or use Open WhatsApp.'; s.hidden = false; return; }
+          s.hidden = true;
+          var dibagi = await bagiPoster(e.poster, ta.value);
+          if (!dibagi) { s.textContent = 'Sharing was not available. Use Open WhatsApp instead.'; s.hidden = false; return; }
+          if (await catat()) toast('Choose ' + depan + ' in WhatsApp. The text is also copied, paste it if it does not appear.');
         };
         el.querySelector('#u-wa-buka').onclick = async function () {
           // Jendela dibuka sekarang, saat ketukan masih dihitung. Membuka sesudah menunggu server sering diblokir browser HP.
@@ -1238,9 +1281,15 @@
      Total = USD 920 (application, membership, PPN) x kurs KMK + Rp 500.000 (training bundle). Masa kurs: Rabu sampai Selasa minggu ini. */
   var BIAYA_USD = 920, BIAYA_TRAINING = 500000;
   function rupiah(n) { return 'Rp. ' + Math.round(n).toLocaleString('id-ID') + ',-'; }
-  function masaKurs(acuan) {
-    var w = wib(acuan.toISOString()), mundur = (w.getUTCDay() - 3 + 7) % 7;
+  // Masa berlaku kurs KMK minggu ini (Rabu sampai Selasa), sebagai isian awal yang bisa diubah.
+  function masaKursAwal() {
+    var w = wib(new Date().toISOString()), mundur = (w.getUTCDay() - 3 + 7) % 7;
     var a = new Date(w.getTime() - mundur * 864e5), z = new Date(a.getTime() + 6 * 864e5);
+    return [a.toISOString().slice(0, 10), z.toISOString().slice(0, 10)];
+  }
+  function teksMasaKurs(dari, sampai) {
+    if (!dari || !sampai) return '[rate valid from] - [to]';
+    var a = new Date(dari + 'T00:00:00Z'), z = new Date(sampai + 'T00:00:00Z');
     function t(d) { return d.getUTCDate() + ' ' + BULAN_ID[d.getUTCMonth()] + (d.getUTCFullYear() !== z.getUTCFullYear() ? ' ' + d.getUTCFullYear() : ''); }
     return t(a) + ' - ' + t(z) + ' ' + z.getUTCFullYear();
   }
@@ -1254,7 +1303,7 @@
       'Business Name:\n' + (d.usaha || '[business name]') + '\n\n' +
       'Sponsor: ' + (d.sponsor || '[sponsor]') + '\n\n' +
       'Beberapa dokumen member yang dibutuhkan adalah sbb:\n\n- Application form\n- Copy KTP member\n- Copy NPWP\n- NIB Perusahaan\n- Website / Company Profile\n- Foto profile dengan work attire (Jas/ Blazer)\n- Bukti Transfer membership\n\n' +
-      'Membership Fee and Members Training Annual Bundle mengikuti Rate KMK sbb:\n\n' + masaKurs(new Date()) + '\n1 USD = ' + (kurs ? rupiah(kurs) : '[kurs KMK]') + '\n\n' +
+      'Membership Fee and Members Training Annual Bundle mengikuti Rate KMK sbb:\n\n' + teksMasaKurs(d.kursDari, d.kursSampai) + '\n1 USD = ' + (kurs ? rupiah(kurs) : '[kurs KMK]') + '\n\n' +
       'Total ' + total + '\n\n' +
       'PT Inapola Tata Niaga Nusantara\n2885998168\nBank BCA\n\nTransfer Message:\nOptima_nama Member\n\n' +
       'Due date pembayaran:\n' + tglIDTanpaHari(d.jatuhTempo) + '\n\n' +
@@ -1266,11 +1315,14 @@
   /* Lembar pesan diterima: dibuka LDC dari tombol Applied. Mengirim lewat WhatsApp juga menandai Applied. */
   function lembarDiterima(c, sudahApplied, selesai) {
     var bidangKursi = c.bidang && !/^Undecided/.test(c.bidang) ? c.bidang : '';
-    var st = { sapaan: 'Pak', nama: c.nama.split(/\s+/)[0], klasifikasi: bidangKursi || c.bisnis || '', usaha: bidangKursi ? (c.bisnis || '') : '', sponsor: c.sponsor_nama || '', kurs: '', jatuhTempo: tambahHari(4) };
-    bukaLembar('<h2>Accepted: ' + esc(c.nama) + '</h2><p class="kecil" style="margin:4px 0 12px">The acceptance message with fees and documents. Fill in this week\'s KMK rate and the due date.</p>' +
+    var masa = masaKursAwal();
+    var st = { kursDari: masa[0], kursSampai: masa[1], sapaan: 'Pak', nama: c.nama.split(/\s+/)[0], klasifikasi: bidangKursi || c.bisnis || '', usaha: bidangKursi ? (c.bisnis || '') : '', sponsor: c.sponsor_nama || '', kurs: '', jatuhTempo: tambahHari(4) };
+    bukaLembar('<h2>Accepted: ' + esc(c.nama) + '</h2><p class="kecil" style="margin:4px 0 12px">The acceptance message with fees and documents. Fill in this week\'s KMK rate, the dates it is valid, and the payment due date.</p>' +
       '<div class="pilihan" style="margin-bottom:10px">' + ['Pak', 'Bu'].map(function (x) { return '<button type="button" data-sapa="' + x + '" aria-pressed="' + (x === st.sapaan) + '">' + x + '</button>'; }).join('') + '</div>' +
       '<div class="dua-isian"><label class="isian"><span>KMK rate (1 USD in Rp)</span><input id="d-kurs" inputmode="numeric" placeholder="18155" autocomplete="off"></label>' +
-      '<label class="isian"><span>Due date</span><input id="d-tempo" type="date" value="' + esc(st.jatuhTempo) + '"></label></div>' +
+      '<label class="isian"><span>Payment due date</span><input id="d-tempo" type="date" value="' + esc(st.jatuhTempo) + '"></label></div>' +
+      '<div class="dua-isian"><label class="isian"><span>Rate valid from</span><input id="d-kurs-dari" type="date" value="' + esc(st.kursDari) + '"></label>' +
+      '<label class="isian"><span>Rate valid until</span><input id="d-kurs-sampai" type="date" value="' + esc(st.kursSampai) + '"></label></div>' +
       '<p class="kecil" style="margin:-6px 2px 10px">Rate: <a class="tautan" href="https://fiskal.kemenkeu.go.id/informasi-publik/kurs-pajak" target="_blank" rel="noopener">Kurs Pajak, Kemenkeu</a>. Total = USD ' + BIAYA_USD + ' x rate + Rp 500.000 training. <b id="d-total"></b></p>' +
       '<details class="lipat" style="margin-bottom:10px"><summary><span>Name, classification, business, sponsor</span><em>edit</em></summary>' +
         '<label class="isian"><span>Name in the greeting</span><input id="d-nama" value="' + esc(st.nama) + '"></label>' +
@@ -1285,6 +1337,7 @@
         var ta = el.querySelector('#d-pesan');
         function segar() {
           st.kurs = el.querySelector('#d-kurs').value; st.jatuhTempo = el.querySelector('#d-tempo').value;
+          st.kursDari = el.querySelector('#d-kurs-dari').value; st.kursSampai = el.querySelector('#d-kurs-sampai').value;
           st.nama = el.querySelector('#d-nama').value.trim(); st.klasifikasi = el.querySelector('#d-klas').value.trim();
           st.usaha = el.querySelector('#d-usaha').value.trim(); st.sponsor = el.querySelector('#d-sponsor').value.trim();
           var k = Number(String(st.kurs).replace(/[^\d]/g, ''));
@@ -1293,12 +1346,13 @@
           el.querySelector('#salah').hidden = true;
         }
         segar();
-        ['#d-kurs', '#d-tempo', '#d-nama', '#d-klas', '#d-usaha', '#d-sponsor'].forEach(function (q) { el.querySelector(q).oninput = segar; });
+        ['#d-kurs', '#d-tempo', '#d-kurs-dari', '#d-kurs-sampai', '#d-nama', '#d-klas', '#d-usaha', '#d-sponsor'].forEach(function (q) { el.querySelector(q).oninput = segar; });
         el.querySelectorAll('[data-sapa]').forEach(function (b) { b.onclick = function () { st.sapaan = b.dataset.sapa; el.querySelectorAll('[data-sapa]').forEach(function (z) { z.setAttribute('aria-pressed', z === b); }); segar(); }; });
         function cek() {
           var s = el.querySelector('#salah'), k = Number(String(st.kurs).replace(/[^\d]/g, ''));
           if (!k) { s.textContent = 'Fill in this week\'s KMK rate first.'; s.hidden = false; return false; }
-          if (!st.jatuhTempo) { s.textContent = 'Fill in the due date first.'; s.hidden = false; return false; }
+          if (!st.kursDari || !st.kursSampai) { s.textContent = 'Fill in the dates the KMK rate is valid.'; s.hidden = false; return false; }
+          if (!st.jatuhTempo) { s.textContent = 'Fill in the payment due date first.'; s.hidden = false; return false; }
           s.hidden = true; return true;
         }
         el.querySelector('#d-salin').onclick = function () { if (!cek()) return; salinTeks(ta.value, ta); toast('Message copied. Attach the form PDF.'); };
@@ -1669,7 +1723,7 @@
         '<section class="kartu">' + rinciAcara(e) + kartuPoster(e.poster) +
         '<p class="kecil" style="margin:12px 0 6px"><b>Invitation to forward</b> (with my registration link)</p>' +
         '<div class="pesan-pratinjau">' + esc(teks).replace(/\n/g, '<br>') + '</div>' +
-        '<div class="baris-tombol"><button class="tombol" data-salin-link="ev:' + esc(e.id_event) + '">Copy invitation</button><a class="tombol kedua" target="_blank" rel="noopener" href="' + esc(waLink('', teks)) + '">Share on WhatsApp</a></div>' +
+        '<div class="baris-tombol"><button class="tombol" data-salin-link="ev:' + esc(e.id_event) + '">Copy invitation</button><button class="tombol kedua" data-bagi="' + esc(e.id_event) + '">' + (e.poster ? 'Share with poster' : 'Share on WhatsApp') + '</button></div>' +
         '</section>';
     }).join('') || '<section class="kartu"><p class="kosong-isi">No upcoming BOD or Lunch Networking yet.' + (isLT() ? ' Add one below.' : ' The launch team adds them here.') + '</p></section>';
     var kelola = '';
@@ -1686,6 +1740,15 @@
       kartu + kartuLinkBagi(true) +
       '<p class="catatan-main"><a class="tautan" href="#skrip">All scripts</a>: say hi, coffee session, after the visit, and more.</p>' + kelola;
     pasangLinkBagi(w);
+    berikut.forEach(function (e) { siapkanPoster(e.poster); });
+    w.querySelectorAll('[data-bagi]').forEach(function (b) {
+      b.onclick = async function () {
+        var e = berikut.filter(function (z) { return z.id_event === b.dataset.bagi; })[0], teks = pesanUndanganAcara(e, linkAcara(e));
+        if (await bagiPoster(e.poster, teks)) return;
+        if (e.poster) toast('The poster could not be attached on this device. Sending the text only.');
+        window.open(waLink('', teks), '_blank');
+      };
+    });
     var segar = function () { tabNextEvent(w); };
     w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(ACARA_BAGI.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
     var ab = w.querySelector('#a-baru'); if (ab) ab.onclick = function () { lembarTambahAcara(segar); };
@@ -1748,7 +1811,7 @@
       blok('1. After visit', 'Thank them and ask if they are ready for the next step.', kopi('pasca')) +
       blok('2. Confirm the time', 'Once the time is agreed. In the app: Team, Interviews, Present, Set interview.', kopi(2) + zoom) +
       blok('3. Short form', 'Ask for their short data before the interview.', pesanDataSingkat(skripBahasa, nama)));
-    if (isLDC()) html += langkah(++no, 'Accepted', 'LDC: after the interview, with fees and documents', blok('Acceptance', 'In the app: Team, Interviews, To interview, Applied. There the KMK rate and due date are filled in. Attach the Application Form PDF.', pesanDiterima({ sapaan: 'Pak', nama: nama, klasifikasi: '', usaha: '', sponsor: '', kurs: '', jatuhTempo: '' }), id ? '' : 'Available in Bahasa Indonesia only.'));
+    if (isLDC()) html += langkah(++no, 'Accepted', 'LDC: after the interview, with fees and documents', blok('Acceptance', 'In the app: Team, Interviews, To interview, Applied. There the KMK rate and due date are filled in. Attach the Application Form PDF.', pesanDiterima({ sapaan: 'Pak', nama: nama, klasifikasi: '', usaha: '', sponsor: '', kurs: '', jatuhTempo: '', kursDari: '', kursSampai: '' }), id ? '' : 'Available in Bahasa Indonesia only.'));
     if (isLDC()) html += langkah(++no, 'Access code', 'LDC: send the app code to a member or launch team', blok('Code message', 'In the app: More, People, Send. The real code is filled in there.', pesanKode(nama, 'ABC123')));
 
     isi.innerHTML = '<a class="kembali" href="#undang">&#8249; My list</a>' +

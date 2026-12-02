@@ -183,7 +183,7 @@ var Tiruan = (function () {
       Wawancara: [{ id_wawancara: 'W1', tanggal: lalu(1), id_orang: 'P0015', kanal: 'Online', PIC: dedy.id_orang, hasil: 'Tertarik' }],
       Jadwal_CS: slot, Responses: responses, Lencana: [], Log: log,
       Pengumuman: [
-        { id_pengumuman: 'A0001', tanggal_tayang: lalu(1), tanggal_berakhir: '', judul: 'Bring one guest this Wednesday', isi: 'Every member invites one business owner before Wednesday night. Check "This week" for who is already registered, and use the ready messages in My list.', poster: '', dibuat_oleh: dedy.id_orang, status: 'Aktif' },
+        { id_pengumuman: 'A0001', tanggal_tayang: lalu(1), tanggal_berakhir: '', judul: 'Bring one guest this Wednesday', isi: 'Every member invites one business owner before Wednesday night. Check Event for who is already registered, and use the ready messages in Scripts.', poster: '', dibuat_oleh: dedy.id_orang, status: 'Aktif' },
         { id_pengumuman: 'A0002', tanggal_tayang: lalu(3), tanggal_berakhir: '', judul: 'Lunch Networking starts at 12:00', isi: 'Guests who cannot make the morning BOD are welcome at lunch. Pay your own lunch.', poster: '', dibuat_oleh: agung.id_orang, status: 'Aktif' }
       ]
     };

@@ -599,20 +599,21 @@
     if (isLT() && cek) {
       judul = 'Check sign-ups'; href = '#tim'; tombol = 'Open interviews';
       isi = cek + ' sign-up' + (cek > 1 ? 's' : '') + ' need a decision, so guests are matched to the right inviter.';
+    } else if (b.ronde.acara_berikut && st.undangan_ronde < 1 && st.siap_undang > 0) {
+      // Mengundang lebih penting daripada menambah nama: satu undangan sebelum Rabu malam.
+      judul = 'Invite one Visitor'; href = '#undang'; tombol = 'Open my list';
+      isi = st.siap_undang + ' name' + (st.siap_undang > 1 ? 's' : '') + ' ready to invite. Send one invitation on WhatsApp before Wednesday night.';
     } else if (n < min) {
-      judul = 'Add prospect names'; href = '#kursi'; tombol = 'Choose a seat';
-      isi = (min - n) + ' more names to reach the minimum of ' + min + '. Tap a seat on the board, then add a prospect from that classification.';
+      judul = 'Add prospect names'; href = '#undang-tambah'; tombol = 'Add a name';
+      isi = (min - n) + ' more names to reach the minimum of ' + min + '. Type their business and the app suggests the seat.';
     } else if (isLT() && tunggu) {
       judul = 'Set coffee sessions'; href = '#tim'; tombol = 'Open interviews';
       isi = tunggu + ' prospect' + (tunggu > 1 ? 's' : '') + ' waiting for a coffee session date.';
     } else if (isLT() && cs) {
-      judul = 'Record coffee session results'; href = '#tim'; tombol = 'Open interviews';
-      isi = cs + ' coffee session' + (cs > 1 ? 's' : '') + ' scheduled. After each one, tap Done, then Accepted when the prospect says yes.';
-    } else if (b.ronde.acara_berikut && st.undangan_ronde < 1) {
-      judul = 'Invite one Visitor'; href = '#undang'; tombol = 'Open my list';
-      isi = 'Pick one name from the list and send the invitation via WhatsApp before Wednesday night.';
+      judul = 'Follow up interviews'; href = '#tim'; tombol = 'Open interviews';
+      isi = cs + ' interview' + (cs > 1 ? 's' : '') + ' scheduled. After each one, tap Applied when the prospect is accepted.';
     } else if (n < maks) {
-      judul = 'Keep building the name list'; href = '#kursi'; tombol = 'Add name';
+      judul = 'Keep building the name list'; href = '#undang-tambah'; tombol = 'Add a name';
       isi = 'Minimum of ' + min + ' reached. Goal is ' + maks + ' names.';
     } else {
       var adaAcara = !!b.ronde.acara_berikut;
@@ -646,12 +647,14 @@
   }
 
   async function layarMisi(isi) {
-    var tugas = [api('beranda'), isLT() ? api('calonSaya', {}) : Promise.resolve(null), api('pengumuman'), api('undanganSaya'), isLT() ? api('perluCek') : Promise.resolve(null), isLT() ? Promise.resolve(null) : api('timPapan')];
+    var tugas = [api('beranda'), isLT() ? api('calonSaya', {}) : Promise.resolve(null), api('pengumuman'), api('undanganSaya'), isLT() ? api('perluCek') : Promise.resolve(null), isLT() ? Promise.resolve(null) : api('timPapan'), api('usulanSaya')];
     var h = await Promise.all(tugas);
     var b = h[0], pipa = h[1] && h[1].ok ? h[1].calon : null, pg = h[2], ud = h[3], pcek = h[4] && h[4].ok ? h[4].jumlah : 0, tm = h[5];
     if (!b.ok) { isi.innerHTML = '<p class="kosong-isi">' + esc(b.pesan) + '</p>'; return; }
+    // nama yang siap diundang (belum pernah diundang), supaya langkah berikutnya tidak menyuruh mengundang dari daftar kosong
+    b.saya.siap_undang = h[6] && h[6].ok ? h[6].usulan.filter(function (u) { return !u.status_undangan && u.tahap === 'Listed'; }).length : 0;
     var html = '<div class="sapa"><h1>Hello, ' + esc(S.profil.nama_depan) + '</h1>' +
-      (tm && tm.ok && tm.aktif && tm.saya ? '<p class="kecil">You are in ' + esc(tm.saya.nama) + ', ' + urutan(tm.saya.peringkat) + ' of ' + tm.saya.dari + ' this round.</p>' : '') +
+      (tm && tm.ok && tm.aktif && tm.saya ? '<p class="kecil"><a class="tautan" href="#papan">You are in ' + esc(tm.saya.nama) + ', ' + urutan(tm.saya.peringkat) + ' of ' + tm.saya.dari + ' this round</a></p>' : '') +
       '</div>';
 
     var sorot = ud && ud.ok ? sorotan(ud.undangan) : [];
@@ -1626,7 +1629,7 @@
     return '';
   }
 
-  async function layarUndang(isi) {
+  async function layarUndang(isi, sub) {
     var h = await Promise.all([api('beranda'), api('usulanSaya'), api('acara')]);
     var b = h[0], us = h[1], ac = h[2];
     if (!b.ok) { isi.innerHTML = '<p class="kosong-isi">' + esc(b.pesan) + '</p>'; return; }
@@ -1650,6 +1653,7 @@
       '<div class="judul-bagian"><h2>Invited</h2><span class="kecil">' + sudah.length + '</span></div>' +
       '<section class="kartu">' + (sudah.length ? '<ul class="daftar">' + sudah.map(baris).join('') + '</ul><p class="catatan-main">A Visitor shows as Registered once the sign-up form is filled in. Tap a name to book or check a coffee session.</p>' : '<p class="kosong-isi">No invitations yet.</p>') + '</section>';
     isi.querySelector('#b-tambah').onclick = function () { bukaKursi('', function () { layarUndang(isi); }); };
+    if (sub === 'tambah') { history.replaceState(null, '', '#undang'); S.aktif.sub = ''; bukaKursi('', function () { layarUndang(isi); }); }
     isi.querySelectorAll('[data-undang], [data-buka]').forEach(function (t) {
       t.onclick = function () { lembarPilihUndang(cariU(t.dataset.undang || t.dataset.buka), acara, function () { layarUndang(isi); }); };
     });

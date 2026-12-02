@@ -35,8 +35,8 @@ Fase aktif disimpan di `Pengaturan.fase`. Hanya Coach Dedy yang mengubahnya.
 | Fase | Isi | Siapa memakai app | Target bilah Misi |
 |---|---|---|---|
 | `Pembentukan` | Mengumpulkan founding member, oleh LDC dan LT | LDC dan LT | `target_founding` (20) |
-| `BOD` | Dimulai hari ESM. BOD pagi dan Lunch Networking setiap Rabu | Semua | `target_cgt` (37) |
-| `CGT` | Mulai saat 37 anggota. Rabu diisi Core Group Training | Semua | `target_launch` (52) |
+| `BOD` | Dimulai hari ESM. BOD pagi dan Lunch Networking setiap Rabu | Semua | `target_cgt` (40) |
+| `CGT` | Mulai saat 40 anggota (target 21 April 2027). Rabu diisi Core Group Training | Semua | `target_launch` (51) |
 | `Soft Launch` | Uji coba rangkaian | Semua | `target_launch` |
 | `Grand Launch` | Chapter resmi | Semua | `target_launch` |
 
@@ -78,8 +78,8 @@ Dua kolom: `kunci` · `nilai`.
 | `nama_chapter` | Optima |
 | `fase` | Pembentukan |
 | `target_founding` | 20 |
-| `target_cgt` | 37 |
-| `target_launch` | 52 |
+| `target_cgt` | 40 |
+| `target_launch` | 51 |
 | `target_nama_min` | 20 (nama minimal per orang, berlaku untuk LDC, LT, dan anggota) |
 | `target_nama_maks` | 40 (sasaran nama per orang) |
 | `target_gold` | 6 (jumlah member baru untuk jalur Gold, dihitung dari `id_sponsor`) |
@@ -88,8 +88,9 @@ Dua kolom: `kunci` · `nilai`.
 | `driver_hadir_bod` · `driver_undang` · `driver_tamu_hadir` · `driver_konversi` · `driver_lunch` | 80 · 60 · 60 · 20 · 50 (persen) |
 | `driver_aktif_ronde` | 2 (dari 4 minggu terakhir ada aksi di app) |
 | `hari_bod` | Rabu |
-| `tanggal_esm` | 2027-04-21 |
-| `tanggal_grand_launch` | 2027-07-21 |
+| `tanggal_esm` | 2027-03-24 |
+| `tanggal_core_group` | 2027-04-21 |
+| `tanggal_grand_launch` | 2027-06-09 |
 | `tautan_form` | https://forms.gle/... |
 | `tautan_zoom_cs` | tautan Zoom tetap untuk coffee session, ikut di pesan konfirmasi |
 
@@ -236,7 +237,7 @@ Semua dihitung `Api.js` dari data di atas. Tidak ada poin dan tidak ada tim.
 
 **Ronde Rabu.** Satu ronde = Kamis 00.00 sampai Rabu 23.59 WIB. Misi member setiap ronde: satu undangan.
 
-**Misi Chapter.** Jumlah `Master` dengan `tahap` = `Anggota`, dibandingkan gerbang 20, 37, 52, plus grafik
+**Misi Chapter.** Jumlah `Master` dengan `tahap` = `Anggota`, dibandingkan gerbang 20, 40, 51, plus grafik
 garis jumlah anggota di akhir setiap ronde.
 
 **Jalur Gold.** Bilah "n dari 6" di Home, n = jumlah anggota dengan `id_sponsor` orang itu. Angka nyata, tanpa poin. Target dari `Pengaturan.target_gold`.

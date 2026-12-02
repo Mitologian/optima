@@ -30,7 +30,7 @@ var Inti = (function () {
 
 
   // pengaturan yang boleh diubah LDC dari app, dan tab yang boleh dilihat (tanpa Master dan Akses; keduanya lewat People)
-  var PENGATURAN_BISA = ['fase', 'tanggal_esm', 'tanggal_grand_launch', 'tautan_zoom_cs', 'tautan_zoom_bod', 'zoom_bod_id', 'zoom_bod_kode', 'tautan_form', 'form_entry_pengundang', 'target_founding', 'target_cgt', 'target_launch', 'target_nama_min', 'target_nama_maks', 'target_gold', 'target_driver',
+  var PENGATURAN_BISA = ['fase', 'tanggal_esm', 'tanggal_core_group', 'tanggal_grand_launch', 'tautan_zoom_cs', 'tautan_zoom_bod', 'zoom_bod_id', 'zoom_bod_kode', 'tautan_form', 'form_entry_pengundang', 'target_founding', 'target_cgt', 'target_launch', 'target_nama_min', 'target_nama_maks', 'target_gold', 'target_driver',
     'driver_ronde_min', 'driver_hadir_bod', 'driver_undang', 'driver_tamu_hadir', 'driver_konversi', 'driver_lunch', 'driver_aktif_ronde', 'tim_maks'];
   var PENGATURAN_CONTOH = { tanggal_esm: 'YYYY-MM-DD', tanggal_grand_launch: 'YYYY-MM-DD', tautan_zoom_cs: 'https://...', tautan_zoom_bod: 'https://...', zoom_bod_id: '820 2571 8641', zoom_bod_kode: 'optima', tautan_form: 'https://...', form_entry_pengundang: 'entry.1234567890' };
   var FASE_BOLEH = ['Pembentukan', 'BOD', 'CGT', 'Soft Launch', 'Grand Launch'];
@@ -133,8 +133,8 @@ var Inti = (function () {
     this.tab('Pengaturan').forEach(function (r) { if (teks(r.kunci)) a[teks(r.kunci)] = r.nilai; });
     ['target_founding', 'target_cgt', 'target_launch', 'target_nama_min', 'target_nama_maks', 'target_gold', 'target_driver', 'driver_ronde_min', 'driver_hadir_bod', 'driver_undang', 'driver_tamu_hadir', 'driver_konversi', 'driver_lunch', 'driver_aktif_ronde', 'tim_maks'].forEach(function (k) { a[k] = Number(a[k]) || 0; });
     a.target_founding = a.target_founding || 20;
-    a.target_cgt = a.target_cgt || 37;
-    a.target_launch = a.target_launch || 52;
+    a.target_cgt = a.target_cgt || 40;
+    a.target_launch = a.target_launch || 51;
     a.target_nama_min = a.target_nama_min || 20;
     a.target_nama_maks = a.target_nama_maks || 40;
     a.target_gold = a.target_gold || 6;
@@ -503,7 +503,7 @@ var Inti = (function () {
     });
     var baruPekan = tglGabung.filter(function (d) { return d && d >= mulai && d <= akhir; }).length;
     return { anggota: jumlah, gerbang: [a.target_founding, a.target_cgt, a.target_launch], fase: a.fase, target: target, riwayat: riwayat,
-      mulai: batasRonde(awal).mulai.toISOString(), sekarang: k.now.toISOString(), tanggal_esm: tgl(a.tanggal_esm) ? isoTanggal(tgl(a.tanggal_esm)) : '', tanggal_launch: tgl(a.tanggal_grand_launch) ? isoTanggal(tgl(a.tanggal_grand_launch)) : '',
+      mulai: batasRonde(awal).mulai.toISOString(), sekarang: k.now.toISOString(), tanggal_esm: tgl(a.tanggal_esm) ? isoTanggal(tgl(a.tanggal_esm)) : '', tanggal_launch: tgl(a.tanggal_grand_launch) ? isoTanggal(tgl(a.tanggal_grand_launch)) : '', tanggal_core_group: tgl(a.tanggal_core_group) ? isoTanggal(tgl(a.tanggal_core_group)) : '',
       hari_ke_esm: hariKe(a.tanggal_esm), hari_ke_launch: hariKe(a.tanggal_grand_launch), tamu_pekan: tamuPekan, anggota_baru_pekan: baruPekan };
   }
 
@@ -885,7 +885,7 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2026-11-30.2';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var VERSI_KODE = '2026-12-03.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
   var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {
@@ -2023,7 +2023,7 @@ var Inti = (function () {
       if (PENGATURAN_BISA.indexOf(kunci) < 0) gagal('This setting cannot be changed here.');
       var nilai = teks(b.nilai);
       if (kunci === 'fase' && FASE_BOLEH.indexOf(nilai) < 0) gagal('Unknown phase.');
-      if (/^(tanggal_esm|tanggal_grand_launch)$/.test(kunci) && nilai && !/^\d{4}-\d{2}-\d{2}$/.test(nilai)) gagal('Use the date format YYYY-MM-DD.');
+      if (/^(tanggal_esm|tanggal_core_group|tanggal_grand_launch)$/.test(kunci) && nilai && !/^\d{4}-\d{2}-\d{2}$/.test(nilai)) gagal('Use the date format YYYY-MM-DD.');
       if (/^(target_|driver_)/.test(kunci) && (!/^\d{1,3}$/.test(nilai) || Number(nilai) < 1)) gagal('Enter a whole number.');
       if (kunci === 'tim_maks' && (!/^\d{1,2}$/.test(nilai) || Number(nilai) < 4 || Number(nilai) > 20)) gagal('Team size must be a whole number from 4 to 20.');
       if (/^tautan_/.test(kunci) && nilai && !/^https:\/\/[^\s]{4,480}$/i.test(nilai)) gagal('The link must start with https://');

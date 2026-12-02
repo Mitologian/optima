@@ -445,7 +445,7 @@
   /* Grafik pertumbuhan: sumbu waktu tetap dari awal chapter sampai Grand Launch. Garis anggota tumbuh ke kanan seiring waktu dan naik seiring
      anggota baru, dibandingkan dengan jalur rencana (putus-putus) menuju gerbang ESM dan Grand Launch. */
   function grafikMisi(m) {
-    var W = 320, H = 132, kiri = 8, kanan = 62, atas = 18, bawah = 28;
+    var W = 320, H = 132, kiri = 8, kanan = 84, atas = 18, bawah = 28;
     var t = function (iso) { var d = new Date(iso).getTime(); return isNaN(d) ? null : d; };
     var tNow = t(m.sekarang) || Date.now();
     var t0 = t(m.mulai) || (tNow - 7 * 864e5);
@@ -455,7 +455,7 @@
     var ymax = Math.max(m.gerbang[2], m.anggota) * 1.08;
     var x = function (ms) { return kiri + Math.min(1, Math.max(0, (ms - t0) / (t1 - t0))) * (W - kiri - kanan); };
     var y = function (v) { return atas + (H - atas - bawah) * (1 - v / ymax); };
-    var nama = ['ESM', 'CGT', 'Launch'];
+    var nama = ['ESM', 'Core Group', 'Launch'];
     var garis = m.gerbang.map(function (g, i) {
       var lewat = m.anggota >= g;
       return '<line x1="' + kiri + '" x2="' + (W - kanan) + '" y1="' + y(g) + '" y2="' + y(g) + '" class="g-gerbang' + (lewat ? ' lewat' : '') + '"/>' +
@@ -469,9 +469,11 @@
     var titik = pts.map(function (q) { return x(q[0]).toFixed(1) + ',' + y(q[1]).toFixed(1); });
     var area = '<path class="g-area" d="M' + x(pts[0][0]).toFixed(1) + ',' + y(0).toFixed(1) + ' L' + titik.join(' L') + ' L' + x(tNow).toFixed(1) + ',' + y(0).toFixed(1) + ' Z"/>';
     var jalur = '<polyline class="g-garis" points="' + titik.join(' ') + '"/>';
-    // jalur rencana: 0 di awal, gerbang ESM pada tanggal ESM, gerbang Launch pada tanggal Grand Launch
+    // jalur rencana: 0 di awal, gerbang ESM pada tanggal ESM, gerbang Core Group pada tanggalnya (akhir fase BOD), gerbang Launch pada tanggal Grand Launch
+    var tCore = m.tanggal_core_group ? t(m.tanggal_core_group + 'T00:00:00+07:00') : null;
     var rencana = [[t0, 0]];
     if (tEsm && tEsm > t0 && tEsm < t1) rencana.push([tEsm, m.gerbang[0]]);
+    if (tCore && tCore > (tEsm || t0) && tCore < t1) rencana.push([tCore, m.gerbang[1]]);
     if (tLaunch && tLaunch > t0) rencana.push([tLaunch, m.gerbang[2]]);
     var jalurRencana = rencana.length > 1 ? '<polyline class="g-rencana" points="' + rencana.map(function (q) { return x(q[0]).toFixed(1) + ',' + y(q[1]).toFixed(1); }).join(' ') + '"/>' : '';
     var penandaEsm = tEsm && tEsm > t0 && tEsm < t1 ? '<line class="g-esm" x1="' + x(tEsm).toFixed(1) + '" x2="' + x(tEsm).toFixed(1) + '" y1="' + atas + '" y2="' + y(0).toFixed(1) + '"/>' +
@@ -519,7 +521,7 @@
 
   function kartuMisi(m, st) {
     var sisa = Math.max(0, m.target - m.anggota);
-    var sub = sisa ? sisa + ' more members to reach ' + (m.target === m.gerbang[0] ? 'ESM' : m.target === m.gerbang[1] ? 'Core Group Training' : 'Grand Launch')
+    var sub = sisa ? sisa + ' more members to reach ' + (m.target === m.gerbang[0] ? 'ESM' : m.target === m.gerbang[1] ? 'the Core Group' : 'Grand Launch')
                    : 'Target for this phase reached. On to the next gate.';
     var hari = m.hari_ke_esm ? [m.hari_ke_esm, 'days to ESM'] : m.hari_ke_launch ? [m.hari_ke_launch, 'days to Grand Launch'] : null;
     var gold = st ? goldBaris(st) : '';
@@ -2930,7 +2932,7 @@
 
   var LABEL_ATUR = {
     fase: 'Phase', tanggal_esm: 'ESM date', tanggal_grand_launch: 'Grand Launch date', tautan_zoom_cs: 'Coffee session Zoom link', tautan_form: 'Guest Form link (use the long docs.google.com link to prefill the inviter)', tautan_zoom_bod: 'Wednesday Zoom link', zoom_bod_id: 'Wednesday Zoom meeting ID', zoom_bod_kode: 'Wednesday Zoom passcode', form_entry_pengundang: 'Form field code for Invited by (entry.123...)',
-    target_founding: 'Founding target', target_cgt: 'CGT target', target_launch: 'Launch target', target_nama_min: 'Names per person, minimum', target_nama_maks: 'Names per person, maximum',
+    target_founding: 'Founding target', target_cgt: 'Core Group target', target_launch: 'Launch target', tanggal_core_group: 'Core Group date (end of BOD phase)', target_nama_min: 'Names per person, minimum', target_nama_maks: 'Names per person, maximum',
     target_gold: 'Gold path (new members)', target_driver: 'Drivers wanted', driver_ronde_min: 'Driver: rounds since joining', driver_hadir_bod: 'Driver: BOD attendance %',
     driver_undang: 'Driver: invited in % of rounds', driver_tamu_hadir: 'Driver: guests who came %', driver_konversi: 'Driver: guests who joined %', driver_lunch: 'Driver: Lunch Networking %', driver_aktif_ronde: 'Driver: active rounds', tim_maks: 'Team size, maximum members'
   };

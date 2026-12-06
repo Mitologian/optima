@@ -1732,16 +1732,7 @@
         '<div class="baris-tombol"><button class="tombol" data-salin-link="ev:' + esc(e.id_event) + '">Copy invitation</button><button class="tombol kedua" data-bagi="' + esc(e.id_event) + '">' + (e.poster ? 'Share with poster' : 'Share on WhatsApp') + '</button></div>' +
         '</section>';
     }).join('') || '<section class="kartu"><p class="kosong-isi">No upcoming BOD or Lunch Networking yet.' + (isLT() ? ' Add one below.' : ' The launch team adds them here.') + '</p></section>';
-    var kelola = '';
-    if (isLT()) {
-      var semua = ACARA_BAGI.slice(0, 12);
-      kelola = '<div class="judul-bagian"><h2>All upcoming events</h2>' + (isLDC() ? '<button class="tombol kecil kedua" id="a-geser" type="button">Shift dates</button>' : '') + '<button class="tombol kecil" id="a-baru">Add event</button></div>' +
-        '<section class="kartu">' + (semua.length ? '<ul class="daftar">' + semua.map(function (e) {
-          return '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(e.jenis === 'BOD' ? 'BOD' : e.jenis === 'Lunch Networking' ? 'Lunch' : e.jenis) + ' ' + esc(e.jam_mulai) + '</b><span>' + (e.pembicara ? esc(e.pembicara) : 'No speaker yet') + (e.poster ? ' · poster set' : '') + (e.di_form ? ' · on the sign-up page' : '') + '</span></div>' +
-            '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button></li>';
-        }).join('') + '</ul>' : '<p class="kosong-isi">No upcoming events yet.</p>') + '</section>' +
-        '<p class="catatan-main">The sign-up page shows only the next Wednesday events, and updates by itself. Poster: paste a share link (Google Drive set to "Anyone with the link", or any https image link).</p>';
-    }
+    var kelola = isLDC() ? '<p class="catatan-main"><a class="tautan" href="#tim-kalender">Launch calendar</a>: add events, shift dates, and milestones.</p>' : '';
     w.innerHTML = '<p class="kecil" style="margin:0 2px 12px">Get ready for the next Wednesday: the details, and an invitation ready to forward under the poster. Guests who register through it are recorded under my name.</p>' +
       kartu + kartuLinkBagi(true) +
       '<p class="catatan-main"><a class="tautan" href="#skrip">All scripts</a>: say hi, coffee session, after the visit, and more.</p>' + kelola;
@@ -1757,8 +1748,6 @@
     });
     var segar = function () { tabNextEvent(w); };
     w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(ACARA_BAGI.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
-    var ab = w.querySelector('#a-baru'); if (ab) ab.onclick = function () { lembarTambahAcara(segar); };
-    var ag = w.querySelector('#a-geser'); if (ag) ag.onclick = function () { lembarGeserAcara(segar); };
   }
 
   /* ---------- SCRIPTS: semua pesan dalam urutan perjalanan calon, untuk dibaca dan disalin.
@@ -1936,8 +1925,8 @@
   /* ---------- TIM (LT dan LDC) ---------- */
   function layarTim(isi, sub) {
     var tabs = [['calon', 'Interviews'], ['jadwal', 'Schedule'], ['rabu', 'Check-in'], ['lainnya', 'More']];
-    var dalamMore = ['info', 'wawasan', 'kontak', 'orang', 'atur', 'data'];
-    var subAktif = ['calon', 'jadwal', 'rabu', 'lainnya'].concat(dalamMore).indexOf(sub) >= 0 && (['orang', 'atur', 'data'].indexOf(sub) < 0 || isLDC()) ? sub : 'calon';
+    var dalamMore = ['info', 'wawasan', 'kontak', 'orang', 'atur', 'data', 'kalender'];
+    var subAktif = ['calon', 'jadwal', 'rabu', 'lainnya'].concat(dalamMore).indexOf(sub) >= 0 && (['orang', 'atur', 'data', 'kalender'].indexOf(sub) < 0 || isLDC()) ? sub : 'calon';
     var aktif = dalamMore.indexOf(subAktif) >= 0 ? 'lainnya' : subAktif;
     isi.innerHTML = '<div class="tab" role="tablist">' + tabs.map(function (t) {
       return '<button role="tab" data-sub="' + t[0] + '" aria-selected="' + (t[0] === aktif) + '">' + t[1] + '</button>';
@@ -1945,7 +1934,7 @@
     isi.querySelectorAll('[data-sub]').forEach(function (t) { t.onclick = function () { location.hash = '#tim-' + t.dataset.sub; }; });
     var wadah = isi.querySelector('#sub');
     if (dalamMore.indexOf(subAktif) >= 0) wadah.insertAdjacentHTML('beforebegin', '<a class="kembali" href="#tim-lainnya">&#8249; More</a>');
-    ({ calon: subCalon, jadwal: subJadwal, rabu: subRabu, lainnya: subLainnya, info: subInfo, wawasan: subWawasan, kontak: subKontak, orang: subOrang, atur: subAtur, data: subData })[subAktif](wadah);
+    ({ calon: subCalon, jadwal: subJadwal, rabu: subRabu, lainnya: subLainnya, info: subInfo, wawasan: subWawasan, kontak: subKontak, orang: subOrang, atur: subAtur, data: subData, kalender: subKalender })[subAktif](wadah);
   }
 
   /* ---------- pendaftar Form yang perlu diputuskan ---------- */
@@ -2437,12 +2426,13 @@
   }
 
   function lembarAcara(e, segarkan) {
-    bukaLembar('<h2>' + esc(e.nama_acara) + '</h2><p class="kecil" style="margin:6px 0 14px">' + esc(tglHari(e.tanggal)) + ' · ' + esc(e.jam_mulai) + '</p>' +
-      '<form id="f-a"><label class="isian"><span>Date</span><input name="tanggal" type="date" required value="' + esc(e.tanggal) + '"></label>' +
+    var ldc = isLDC();
+    bukaLembar('<h2>' + esc(e.nama_acara) + '</h2><p class="kecil" style="margin:6px 0 14px">' + esc(tglHari(e.tanggal)) + ' · ' + esc(e.jam_mulai) + (ldc ? '' : '. Date, time and place are set by Coach Dedy.') + '</p>' +
+      '<form id="f-a"><div' + (ldc ? '' : ' hidden') + '><label class="isian"><span>Date</span><input name="tanggal" type="date" required value="' + esc(e.tanggal) + '"></label>' +
       '<div class="dua-kolom"><label class="isian"><span>Start</span><input name="jam_mulai" type="time" required value="' + esc(e.jam_mulai) + '"></label>' +
       '<label class="isian"><span>End</span><input name="jam_selesai" type="time" value="' + esc(e.jam_selesai) + '"></label></div>' +
       '<label class="isian"><span>Format</span><select name="mode"><option' + (e.mode !== 'Online' ? ' selected' : '') + '>Onsite</option><option' + (e.mode === 'Online' ? ' selected' : '') + '>Online</option></select></label>' +
-      '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" value="' + esc(e.lokasi) + '" placeholder="Venue name or Zoom"></label>' +
+      '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" value="' + esc(e.lokasi) + '" placeholder="Venue name or Zoom"></label></div>' +
       (e.jenis === 'BOD' || e.jenis === 'Lunch Networking' ? '<p class="kecil" style="margin:6px 0 8px">Used in the invitation text members send. Leave a field empty to skip it.</p>' +
         '<label class="isian"><span>Opening sentences' + (e.jenis === 'BOD' ? ' (above the topic)' : ' (replaces the default intro)') + '</span><textarea name="pembuka" rows="4" maxlength="700" placeholder="' + esc(e.jenis === 'BOD' ? PEMBUKA_BOD : 'Default intro is used when empty') + '">' + esc(e.pembuka) + '</textarea></label>' +
         (e.jenis === 'BOD' ? '<label class="isian"><span>Topic title</span><input name="judul_topik" maxlength="120" value="' + esc(e.judul_topik) + '" placeholder="The Speed of Trust in Challenging Times"></label>' : '') : '') +
@@ -2451,16 +2441,22 @@
       '<label class="isian"><span>Map link (optional)</span><input name="tautan_lokasi" type="url" placeholder="https://maps.app.goo.gl/..." value="' + esc(e.tautan_lokasi) + '"></label>' +
       '<label class="isian"><span>Poster link (optional)</span><input name="poster" type="url" placeholder="https://" value="' + esc(e.poster) + '"></label>' +
       '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Save</button></form>' +
-      '<div class="baris-tombol"><button class="tombol kedua" id="a-batal">Cancel this event</button></div>',
+      (ldc ? '<div class="baris-tombol"><button class="tombol kedua" id="a-batal">Cancel this event</button></div>' : ''),
       function (el) {
         el.querySelector('#f-a').onsubmit = async function (ev) {
           ev.preventDefault();
           var f = ev.target, sl = el.querySelector('#salah');
-          var r = await api('ubahAcara', { id_event: e.id_event, tanggal: f.tanggal.value, jam_mulai: f.jam_mulai.value, jam_selesai: f.jam_selesai.value, mode: f.mode.value, lokasi: f.lokasi.value, pembicara: f.pembicara.value, biaya: f.biaya.value, tautan_lokasi: f.tautan_lokasi.value.trim(), pembuka: f.pembuka ? f.pembuka.value : undefined, judul_topik: f.judul_topik ? f.judul_topik.value : undefined, poster: f.poster.value.trim() });
+          var data = { id_event: e.id_event, pembicara: f.pembicara.value, biaya: f.biaya.value, tautan_lokasi: f.tautan_lokasi.value.trim() };
+          if (f.poster.value.trim() !== (e.poster || '')) data.poster = f.poster.value.trim();
+          if (f.pembuka) data.pembuka = f.pembuka.value;
+          if (f.judul_topik) data.judul_topik = f.judul_topik.value;
+          if (ldc) { data.tanggal = f.tanggal.value; data.jam_mulai = f.jam_mulai.value; data.jam_selesai = f.jam_selesai.value; data.mode = f.mode.value; data.lokasi = f.lokasi.value; }
+          var r = await api('ubahAcara', data);
           if (!r.ok) { sl.textContent = r.pesan; sl.hidden = false; return; }
           tutupLembar(); toast('Event saved.'); segarkan();
         };
-        el.querySelector('#a-batal').onclick = async function () {
+        var ab = el.querySelector('#a-batal');
+        if (ab) ab.onclick = async function () {
           if (!confirm('Cancel this event? It disappears for everyone, and registered guests are not notified.')) return;
           var r = await api('ubahAcara', { id_event: e.id_event, status: 'Batal' });
           if (!r.ok) return toast(r.pesan);
@@ -2473,7 +2469,7 @@
   /* LDC: geser semua acara yang belum lewat, mis. saat ESM maju atau mundur. */
   function lembarGeserAcara(segarkan) {
     var hariIni = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
-    bukaLembar('<h2>Shift dates</h2><p class="kecil" style="margin:4px 0 12px">Moves every event on or after the chosen date by the same number of days. If the ESM event moves, the ESM date in Settings follows. Guests who already signed up stay attached to their event, so send them a new confirmation.</p>' +
+    bukaLembar('<h2>Shift dates</h2><p class="kecil" style="margin:4px 0 12px">Moves every event on or after the chosen date by the same number of days. The ESM, Core Group and Grand Launch dates in Settings follow when they fall on or after that date. Guests who already signed up stay attached to their event, so send them a new confirmation.</p>' +
       '<form id="f-geser"><label class="isian"><span>From this date</span><input type="date" name="dari" value="' + hariIni + '" required></label>' +
       '<label class="isian"><span>Move by how many days (negative moves earlier, 7 = one week later)</span><input name="hari" inputmode="numeric" required placeholder="7"></label>' +
       '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Shift dates</button></form>',
@@ -2485,7 +2481,7 @@
           var h = await api('geserAcara', { dari: f.dari.value, hari: n });
           if (!h.ok) { var s = el.querySelector('#salah'); s.textContent = h.pesan; s.hidden = false; return; }
           var m = await api('masuk'); if (m.ok) S.atur = m.pengaturan;
-          tutupLembar(); toast(h.digeser + ' events moved.'); if (segarkan) segarkan();
+          tutupLembar(); toast(h.digeser + ' events moved.' + (h.tanggal_core_group ? ' Core Group ' + tglPendek(h.tanggal_core_group) + '.' : '') + (h.tanggal_grand_launch ? ' Grand Launch ' + tglPendek(h.tanggal_grand_launch) + '.' : '')); if (segarkan) segarkan();
         };
       });
   }
@@ -2527,6 +2523,41 @@
       });
   }
 
+  /* Launch calendar (khusus LDC): semua acara mendatang per bulan dengan tonggak ESM, Core Group, dan Grand Launch.
+     Tambah acara, geser semua tanggal, ubah satu acara. Tanggal tonggak diatur di Settings dan ikut bergeser saat Shift dates. */
+  async function subKalender(w) {
+    w.innerHTML = '<div class="muat"></div>';
+    var h = await Promise.all([api('acara'), api('bacaPengaturan')]);
+    var ac = h[0], pg = h[1];
+    if (!ac.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(ac.pesan) + '</p>'; return; }
+    var atur = {}; (pg.ok ? pg.pengaturan : []).forEach(function (x) { atur[x.kunci] = x.nilai; });
+    var acara = ac.acara || [];
+    var tonggak = [['tanggal_esm', 'ESM'], ['tanggal_core_group', 'Core Group target'], ['tanggal_grand_launch', 'Grand Launch']]
+      .filter(function (t) { return /^\d{4}-\d{2}-\d{2}/.test(atur[t[0]] || ''); })
+      .map(function (t) { return { tanggal: atur[t[0]].slice(0, 10), judul: t[1], tonggak: true }; });
+    var semua = acara.map(function (e) { return { tanggal: e.tanggal, e: e }; }).concat(tonggak).sort(function (a, b) {
+      return a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : (a.tonggak ? -1 : 1);
+    });
+    var bulan = '', html = '';
+    semua.forEach(function (x) {
+      var d = wib(x.tanggal + 'T00:00:00+07:00'), b = BULAN_EN[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+      if (b !== bulan) { html += (bulan ? '</ul></section>' : '') + '<div class="judul-bagian"><h2>' + b + '</h2></div><section class="kartu"><ul class="daftar">'; bulan = b; }
+      if (x.tonggak) { html += '<li class="tonggak"><div class="utama"><b>' + esc(tglHari(x.tanggal)) + ' · ' + esc(x.judul) + '</b><span>Milestone, set in Settings</span></div></li>'; return; }
+      var e = x.e, jenis = e.jenis === 'Lunch Networking' ? 'Lunch' : e.jenis === 'Other' ? e.nama_acara : e.jenis;
+      html += '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(jenis) + ' ' + esc(e.jam_mulai) + '</b><span>' + esc(e.mode === 'Online' ? 'Online' : (e.lokasi || 'Onsite')) + (e.pembicara ? ' · ' + esc(e.pembicara.replace(/[\n;]+/g, ', ')) : '') + (e.di_form ? ' · on the sign-up page' : '') + '</span></div>' +
+        '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button></li>';
+    });
+    if (bulan) html += '</ul></section>';
+    w.innerHTML = '<p class="kecil" style="margin:0 2px 10px">The launch schedule. Add BOD weeks when needed, then shift the later events and milestones together.</p>' +
+      '<div class="baris-tombol" style="margin:0 0 12px"><button class="tombol" id="a-baru">Add event</button><button class="tombol kedua" id="a-geser">Shift dates</button></div>' +
+      (html || '<section class="kartu"><p class="kosong-isi">No upcoming events yet.</p></section>') +
+      '<p class="catatan-main">Shift dates moves every event from a chosen date, and the Core Group and Grand Launch milestones after it. Milestone dates can also be changed in <a class="tautan" href="#tim-atur">Settings</a>.</p>';
+    var segar = function () { subKalender(w); };
+    w.querySelector('#a-baru').onclick = function () { lembarTambahAcara(segar); };
+    w.querySelector('#a-geser').onclick = function () { lembarGeserAcara(segar); };
+    w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(acara.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
+  }
+
   /* More: dikelompokkan. Chapter (orang dan pengumuman), Review (Insights), Admin (khusus LDC). */
   function subLainnya(w) {
     var grup = [
@@ -2538,13 +2569,13 @@
         ['wawasan', 'Insights', isLDC() ? 'Summary, regroup, round history' : 'Regroup and round history']
       ]]
     ];
-    if (isLDC()) grup.push(['Admin', [['atur', 'Settings', 'Phase, dates, Zoom, targets, teams, driver rules'], ['data', 'Sheet data', 'Read-only view of the sheet tabs']]]);
+    if (isLDC()) grup.push(['Admin', [['kalender', 'Launch calendar', 'All events and milestones: add, edit, shift dates'], ['atur', 'Settings', 'Phase, dates, Zoom, targets, teams, driver rules'], ['data', 'Sheet data', 'Read-only view of the sheet tabs']]]);
     w.innerHTML = grup.map(function (g) {
       return '<div class="judul-bagian"><h2>' + g[0] + '</h2></div><section class="kartu"><ul class="daftar">' + g[1].map(function (x) {
         return '<li><a class="ketuk" href="#tim-' + x[0] + '" style="flex:1;min-width:0;display:block"><div class="utama"><b>' + x[1] + '</b><span>' + x[2] + '</span></div></a></li>';
       }).join('') + '</ul></section>';
     }).join('') +
-    '<p class="catatan-main">Events and invitation texts are in <a class="tautan" href="#minggu-next">Event</a>. All message scripts are in <a class="tautan" href="#skrip">Scripts</a>.</p>';
+    '<p class="catatan-main">Event details and invitation texts are in <a class="tautan" href="#minggu-next">Event</a>. All message scripts are in <a class="tautan" href="#skrip">Scripts</a>.</p>';
   }
   /* ---------- Insights: Summary (LDC), Regroup, Rounds dalam satu tempat ---------- */
   var tabWawasan = 'regroup';

@@ -2114,6 +2114,8 @@ var Inti = (function () {
       wajibLT(k);
       var e = k.tab('Events').filter(function (x) { return teks(x.id_event) === teks(b.id_event); })[0];
       if (!e) gagal('Event not found.');
+      // LT mengisi detail (pembicara, poster, topik, biaya, peta). Tanggal, jam, tempat, dan pembatalan hanya oleh LDC.
+      if (!k.isLDC() && ['tanggal', 'jam_mulai', 'jam_selesai', 'mode', 'lokasi', 'status'].some(function (f) { return b[f] !== undefined; })) gagal('Only the LDC can change the date, time, place, or cancel an event.');
       var ubah = {};
       isiAcara(b, ubah);
       if (b.poster !== undefined) ubah.poster = tautanAman(b.poster);
@@ -2163,13 +2165,21 @@ var Inti = (function () {
       });
       if (!jumlah) gagal('No upcoming events on or after that date.');
       if (esmBaru) aturPengaturan(k, 'tanggal_esm', esmBaru);
+      // Tonggak sesudah tanggal mulai ikut bergeser: tanggal Core Group dan Grand Launch di Settings.
+      var a = k.pengaturan(), tonggak = {};
+      ['tanggal_core_group', 'tanggal_grand_launch'].forEach(function (kunci) {
+        var t = tgl(a[kunci]);
+        if (!t || isoTanggal(t) < dari) return;
+        tonggak[kunci] = isoTanggal(new Date(t.getTime() + hari * HARI));
+        aturPengaturan(k, kunci, tonggak[kunci]);
+      });
       k.log('geserAcara', jumlah + ' acara dari ' + dari + ' digeser ' + hari + ' hari');
-      return { digeser: jumlah, tanggal_esm: esmBaru };
+      return { digeser: jumlah, tanggal_esm: esmBaru, tanggal_core_group: tonggak.tanggal_core_group || '', tanggal_grand_launch: tonggak.tanggal_grand_launch || '' };
     },
 
-    /* LT dan LDC menambah jadwal: BOD, Lunch Networking, ESM, atau lainnya; bisa diulang tiap pekan (sampai 12 kali). */
+    /* LDC menambah jadwal: BOD, Lunch Networking, ESM, atau lainnya; bisa diulang tiap pekan (sampai 12 kali). Kalender peluncuran dipegang LDC. */
     tambahAcara: function (k, b) {
-      wajibLT(k);
+      wajibLDC(k);
       var JENIS = ['BOD', 'Lunch Networking', 'ESM', 'Other'];
       var jenis = teks(b.jenis);
       if (JENIS.indexOf(jenis) < 0) gagal('Choose the event type.');

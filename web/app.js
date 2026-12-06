@@ -2538,13 +2538,15 @@
     var semua = acara.map(function (e) { return { tanggal: e.tanggal, e: e }; }).concat(tonggak).sort(function (a, b) {
       return a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : (a.tonggak ? -1 : 1);
     });
-    var bulan = '', html = '';
+    var bulan = '', html = '', tglSudah = {};
     semua.forEach(function (x) {
       var d = wib(x.tanggal + 'T00:00:00+07:00'), b = BULAN_EN[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
       if (b !== bulan) { html += (bulan ? '</ul></section>' : '') + '<div class="judul-bagian"><h2>' + b + '</h2></div><section class="kartu"><ul class="daftar">'; bulan = b; }
       if (x.tonggak) { html += '<li class="tonggak"><div class="utama"><b>' + esc(tglHari(x.tanggal)) + ' · ' + esc(x.judul) + '</b><span>Milestone, set in Settings</span></div></li>'; return; }
       var e = x.e, jenis = e.jenis === 'Lunch Networking' ? 'Lunch' : e.jenis === 'Other' ? e.nama_acara : e.jenis;
-      html += '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(jenis) + ' ' + esc(e.jam_mulai) + '</b><span>' + esc(e.mode === 'Online' ? 'Online' : (e.lokasi || 'Onsite')) + (e.pembicara ? ' · ' + esc(e.pembicara.replace(/[\n;]+/g, ', ')) : '') + (e.di_form ? ' · on the sign-up page' : '') + '</span></div>' +
+      var pertama = !tglSudah[e.tanggal]; tglSudah[e.tanggal] = true;
+      html += '<li><div class="utama"><b>' + esc(tglHari(e.tanggal)) + ' · ' + esc(jenis) + ' ' + esc(e.jam_mulai) + '</b><span>' + esc(e.mode === 'Online' ? 'Online' : (e.lokasi || 'Onsite')) + (e.pembicara ? ' · ' + esc(e.pembicara.replace(/[\n;]+/g, ', ')) : '') + (e.di_form ? ' · on the sign-up page' : '') + '</span>' +
+        (pertama ? '<button type="button" class="tautan-tombol sisip" data-sisip="' + esc(e.tanggal) + '">+ Insert a week here</button>' : '') + '</div>' +
         '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button></li>';
     });
     if (bulan) html += '</ul></section>';
@@ -2556,6 +2558,44 @@
     w.querySelector('#a-baru').onclick = function () { lembarTambahAcara(segar); };
     w.querySelector('#a-geser').onclick = function () { lembarGeserAcara(segar); };
     w.querySelectorAll('[data-acara]').forEach(function (b) { b.onclick = function () { lembarAcara(acara.filter(function (e) { return e.id_event === b.dataset.acara; })[0], segar); }; });
+    w.querySelectorAll('[data-sisip]').forEach(function (b) { b.onclick = function () { lembarSisipMinggu(b.dataset.sisip, acara, segar); }; });
+  }
+
+  /* Sisipkan satu minggu: semua acara mulai tanggal ini (dan tonggak sesudahnya) mundur 7 hari, lalu acara baru dibuat di tanggal yang kosong.
+     Jam, format, dan tempat diambil dari acara sejenis di tanggal itu, atau BOD 07:30 sampai 09:30 lewat Zoom. */
+  function lembarSisipMinggu(tanggal, acara, segarkan) {
+    var diTanggal = acara.filter(function (e) { return e.tanggal === tanggal; });
+    function contoh(jenis) { return diTanggal.filter(function (e) { return e.jenis === jenis; })[0] || acara.filter(function (e) { return e.jenis === jenis; })[0] || null; }
+    var awal = contoh('BOD') || { jam_mulai: '07:30', jam_selesai: '09:30', mode: 'Online', lokasi: 'Zoom' };
+    bukaLembar('<h2>Insert a week on ' + esc(tglHari(tanggal)) + '</h2>' +
+      '<p class="kecil" style="margin:4px 0 12px">Every event from ' + esc(tglPendek(tanggal)) + ' onward moves one week later' + (diTanggal.length ? ' (' + diTanggal.length + ' on this day)' : '') + ', together with the Core Group and Grand Launch dates after it. The new event takes this date.</p>' +
+      '<form id="f-sisip"><label class="isian"><span>New event</span><select name="jenis"><option>BOD</option><option>Lunch Networking</option><option value="Other">Other (name it)</option></select></label>' +
+      '<label class="isian" id="s-nama" hidden><span>Event name</span><input name="nama_acara" maxlength="80" placeholder="Core Group Training 4"></label>' +
+      '<div class="dua-kolom"><label class="isian"><span>Start</span><input name="jam_mulai" type="time" required value="' + esc(awal.jam_mulai) + '"></label>' +
+      '<label class="isian"><span>End</span><input name="jam_selesai" type="time" value="' + esc(awal.jam_selesai || '') + '"></label></div>' +
+      '<label class="isian"><span>Format</span><select name="mode"><option' + (awal.mode !== 'Online' ? ' selected' : '') + '>Onsite</option><option' + (awal.mode === 'Online' ? ' selected' : '') + '>Online</option></select></label>' +
+      '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" value="' + esc(awal.lokasi || '') + '"></label>' +
+      '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Insert the week</button></form>',
+      function (el) {
+        var f = el.querySelector('#f-sisip');
+        f.jenis.onchange = function () {
+          var j = f.jenis.value, c = j === 'Other' ? null : contoh(j);
+          el.querySelector('#s-nama').hidden = j !== 'Other';
+          f.nama_acara.required = j === 'Other';
+          if (c) { f.jam_mulai.value = c.jam_mulai; f.jam_selesai.value = c.jam_selesai || ''; f.mode.value = c.mode === 'Online' ? 'Online' : 'Onsite'; f.lokasi.value = c.lokasi || ''; }
+        };
+        f.onsubmit = async function (ev) {
+          ev.preventDefault();
+          var sl = el.querySelector('#salah');
+          if (!confirm('Move every event from ' + tglPendek(tanggal) + ' one week later, and add the new event on ' + tglPendek(tanggal) + '?')) return;
+          var g = await api('geserAcara', { dari: tanggal, hari: 7 });
+          if (!g.ok) { sl.textContent = g.pesan; sl.hidden = false; return; }
+          var t = await api('tambahAcara', { jenis: f.jenis.value, nama_acara: f.nama_acara.value, tanggal: tanggal, jam_mulai: f.jam_mulai.value, jam_selesai: f.jam_selesai.value, mode: f.mode.value, lokasi: f.lokasi.value, ulang: 1 });
+          var m = await api('masuk'); if (m.ok) S.atur = m.pengaturan;
+          if (!t.ok) { tutupLembar(); toast('The events moved one week, but the new event was not added: ' + t.pesan + ' Use Add event for ' + tglPendek(tanggal) + '.'); segarkan(); return; }
+          tutupLembar(); toast('Week inserted. ' + g.digeser + ' events moved one week later.'); segarkan();
+        };
+      });
   }
 
   /* More: dikelompokkan. Chapter (orang dan pengumuman), Review (Insights), Admin (khusus LDC). */

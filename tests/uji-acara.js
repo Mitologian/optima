@@ -46,21 +46,21 @@ vm.runInContext(fs.readFileSync(path.join(akar, 'web/tiruan.js'), 'utf8') + '\nt
   cek('tonggak sebelum tanggal mulai tetap', a2.tanggal_grand_launch === a1.tanggal_grand_launch, JSON.stringify(r));
   console.log('lulus', ok, 'gagal', gagal);
 })();
-// Awal grafik Chapter Mission mengikuti Day 1 di kalender (tanggal_mulai), bukan data pertama di Master
+// Awal grafik Chapter Mission = member pertama bergabung; Day 1 (tanggal_mulai) hanya penanda
 (async () => {
   const T = ctx.Tiruan, call = (kode, action, extra) => T.panggil(Object.assign({ action, kode }, extra || {}));
   let ok = 0, gagal = 0;
   const cek = (nama, kondisi, info) => { if (kondisi) ok++; else { gagal++; console.log('GAGAL', nama, info || ''); } };
   const depan = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
   const misi = async () => (await call('AGT001', 'beranda')).misi;
-  let m = await misi();
-  cek('tanpa tanggal_mulai: awal dari acara pertama atau Master', m && m.mulai, JSON.stringify(m).slice(0, 120));
+  const m0 = await misi();
   const r = await call('LDC001', 'ubahPengaturan', { kunci: 'tanggal_mulai', nilai: depan(30) });
   cek('LDC mengatur tanggal_mulai', r.ok, JSON.stringify(r));
-  m = await misi();
-  const awal = new Date(m.mulai).getTime(), target = new Date(depan(30) + 'T00:00:00+07:00').getTime();
-  cek('grafik dimulai di Day 1 walau di masa depan', Math.abs(awal - target) < 864e5, m.mulai + ' vs ' + depan(30));
-  cek('belum ada titik ronde sebelum Day 1', (m.riwayat || []).every(d => new Date(d.selesai).getTime() >= target - 864e5), JSON.stringify((m.riwayat || []).slice(0, 2)));
+  const m1 = await misi();
+  cek('awal sumbu tidak berubah oleh tanggal_mulai', m1.mulai === m0.mulai, m0.mulai + ' vs ' + m1.mulai);
+  cek('tanggal_mulai dikirim sebagai penanda', m1.tanggal_mulai === depan(30), m1.tanggal_mulai);
+  const pertama = (await call('LDC001', 'orangSemua')).orang.filter(o => o.jenis === 'Member' && o.tanggal_bergabung).map(o => new Date(o.tanggal_bergabung).getTime()).sort((a, b) => a - b)[0];
+  if (pertama) cek('sumbu mulai di ronde member pertama', new Date(m1.mulai).getTime() <= pertama && pertama - new Date(m1.mulai).getTime() < 8 * 864e5, new Date(pertama).toISOString() + ' vs ' + m1.mulai);
   const r2 = await call('AGT001', 'ubahPengaturan', { kunci: 'tanggal_mulai', nilai: depan(10) });
   cek('anggota tidak boleh mengubah tanggal_mulai', !r2.ok);
   console.log('lulus', ok, 'gagal', gagal);

@@ -472,13 +472,17 @@
     var jalur = '<polyline class="g-garis" points="' + titik.join(' ') + '"/>';
     // jalur rencana: 0 di awal, gerbang ESM pada tanggal ESM, gerbang Core Group pada tanggalnya (akhir fase BOD), gerbang Launch pada tanggal Grand Launch
     var tCore = m.tanggal_core_group ? t(m.tanggal_core_group + 'T00:00:00+07:00') : null;
-    var rencana = [[t0, 0]];
+    var tDay1 = m.tanggal_mulai ? t(m.tanggal_mulai + 'T00:00:00+07:00') : null;
+    var rencana = [[tDay1 && tDay1 > t0 && tDay1 < t1 ? tDay1 : t0, 0]];
     if (tEsm && tEsm > t0 && tEsm < t1) rencana.push([tEsm, m.gerbang[0]]);
     if (tCore && tCore > (tEsm || t0) && tCore < t1) rencana.push([tCore, m.gerbang[1]]);
     if (tLaunch && tLaunch > t0) rencana.push([tLaunch, m.gerbang[2]]);
     var jalurRencana = rencana.length > 1 ? '<polyline class="g-rencana" points="' + rencana.map(function (q) { return x(q[0]).toFixed(1) + ',' + y(q[1]).toFixed(1); }).join(' ') + '"/>' : '';
     var penandaEsm = tEsm && tEsm > t0 && tEsm < t1 ? '<line class="g-esm" x1="' + x(tEsm).toFixed(1) + '" x2="' + x(tEsm).toFixed(1) + '" y1="' + atas + '" y2="' + y(0).toFixed(1) + '"/>' +
       '<text class="g-tgl" text-anchor="middle" x="' + x(tEsm).toFixed(1) + '" y="' + (atas - 4) + '">ESM ' + esc(tglPendek(m.tanggal_esm)) + '</text>' : '';
+    // penanda official start (Day 1): garis putus-putus dengan label; label rata kiri bila terlalu dekat tepi
+    var penandaDay1 = tDay1 && tDay1 >= t0 && tDay1 < t1 ? '<line class="g-esm" x1="' + x(tDay1).toFixed(1) + '" x2="' + x(tDay1).toFixed(1) + '" y1="' + atas + '" y2="' + y(0).toFixed(1) + '"/>' +
+      '<text class="g-tgl" text-anchor="' + (x(tDay1) < 40 ? 'start' : 'middle') + '" x="' + x(tDay1).toFixed(1) + '" y="' + (atas - 4) + '">Day 1 ' + esc(tglPendek(m.tanggal_mulai)) + '</text>' : '';
     var penandaLaunch = tLaunch ? '<text class="g-tgl" text-anchor="end" x="' + (W - kanan) + '" y="' + (H - 6) + '">Launch ' + esc(tglPendek(m.tanggal_launch)) + '</text>' : '';
     // sentuh: satu kolom per ronde yang sudah lewat, ditambah hari ini
     var sentuhData = data.filter(function (d) { return t(d.selesai) < tNow; }).map(function (d) { return { selesai: d.selesai, jumlah: d.jumlah }; });
@@ -492,13 +496,13 @@
     return '<div class="grafik" data-titik="' + esc(JSON.stringify(sentuhData)) + '">' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Member growth over time, now ' + m.anggota + ' members">' +
         '<line x1="' + kiri + '" x2="' + (W - kanan) + '" y1="' + y(0) + '" y2="' + y(0) + '" class="g-dasar"/>' +
-        garis + penandaEsm + jalurRencana + area + jalur +
+        garis + penandaDay1 + penandaEsm + jalurRencana + area + jalur +
         '<line class="g-silang" x1="0" x2="0" y1="' + atas + '" y2="' + y(0) + '" style="display:none"/>' +
         ujung +
         '<text class="g-tgl" x="' + kiri + '" y="' + (H - 6) + '">' + esc(tglPendek(m.mulai)) + '</text>' +
         penandaLaunch +
         sentuh +
-      '</svg><p class="g-info">Solid line: members so far. Dashed: plan to Grand Launch. Tap for weekly totals.</p></div>';
+      '</svg><p class="g-info">Solid line: members so far. Dashed: plan from Day 1 to Grand Launch. Tap for weekly totals.</p></div>';
   }
 
   function pasangGrafik(akar) {
@@ -3003,7 +3007,7 @@
   }
 
   var LABEL_ATUR = {
-    fase: 'Phase', tanggal_mulai: 'Day 1 date (chart starts here)', tanggal_esm: 'ESM date', tanggal_grand_launch: 'Grand Launch date', tautan_zoom_cs: 'Coffee session Zoom link', tautan_form: 'Guest Form link (use the long docs.google.com link to prefill the inviter)', tautan_zoom_bod: 'Wednesday Zoom link', zoom_bod_id: 'Wednesday Zoom meeting ID', zoom_bod_kode: 'Wednesday Zoom passcode', form_entry_pengundang: 'Form field code for Invited by (entry.123...)',
+    fase: 'Phase', tanggal_mulai: 'Official start date (Day 1, marked on the chart)', tanggal_esm: 'ESM date', tanggal_grand_launch: 'Grand Launch date', tautan_zoom_cs: 'Coffee session Zoom link', tautan_form: 'Guest Form link (use the long docs.google.com link to prefill the inviter)', tautan_zoom_bod: 'Wednesday Zoom link', zoom_bod_id: 'Wednesday Zoom meeting ID', zoom_bod_kode: 'Wednesday Zoom passcode', form_entry_pengundang: 'Form field code for Invited by (entry.123...)',
     target_founding: 'Founding target', target_cgt: 'Core Group target', target_launch: 'Launch target', tanggal_core_group: 'Core Group date (end of BOD phase)', target_nama_min: 'Names per person, minimum', target_nama_maks: 'Names per person, maximum',
     target_gold: 'Gold path (new members)', target_driver: 'Drivers wanted', driver_ronde_min: 'Driver: rounds since joining', driver_hadir_bod: 'Driver: BOD attendance %',
     driver_undang: 'Driver: invited in % of rounds', driver_tamu_hadir: 'Driver: guests who came %', driver_konversi: 'Driver: guests who joined %', driver_lunch: 'Driver: Lunch Networking %', driver_aktif_ronde: 'Driver: active rounds', tim_maks: 'Team size, maximum members'

@@ -481,16 +481,12 @@ var Inti = (function () {
     // dihitung dari tanggal bergabung, jadi grafik tumbuh ke kanan seiring waktu dan naik seiring anggota baru.
     var kini = k.ronde();
     var tglGabung = k.anggota().map(function (r) { return tgl(r.tanggal_bergabung); });
-    // Awal grafik = Day 1 di kalender peluncuran: Pengaturan.tanggal_mulai, bila kosong acara pertama di tab Events, bila kosong kegiatan pertama di Master.
-    // Day 1 boleh di masa depan: grafik tetap dimulai dari tanggal itu dan belum ada titik ronde.
-    var awalWaktu = tgl(a.tanggal_mulai);
-    if (!awalWaktu) k.tab('Events').forEach(function (e) { var d = tgl(e.tanggal); if (d && teks(e.status) !== 'Batal' && (!awalWaktu || d < awalWaktu)) awalWaktu = d; });
-    var awalDariKalender = !!awalWaktu;
-    if (!awalWaktu) k.tab('Master').forEach(function (r) {
-      [tgl(r.tanggal_masuk), tgl(r.tanggal_bergabung)].forEach(function (d) { if (d && (!awalWaktu || d < awalWaktu)) awalWaktu = d; });
-    });
+    // Awal grafik = saat member pertama bergabung (bila belum ada, minggu ini). Day 1 di kalender peluncuran (Pengaturan.tanggal_mulai)
+    // hanya penanda "official start" di garis waktu, bukan awal sumbu.
+    var awalWaktu = null;
+    tglGabung.forEach(function (d) { if (d && (!awalWaktu || d < awalWaktu)) awalWaktu = d; });
     var awal = awalWaktu ? nomorRonde(awalWaktu) : kini;
-    awal = awalDariKalender ? Math.max(awal, kini - 78) : Math.min(Math.max(awal, kini - 78), kini);
+    awal = Math.min(Math.max(awal, kini - 78), kini);
     var riwayat = [];
     for (var n = awal; n <= kini; n++) {
       var batas = batasRonde(n).selesai;
@@ -507,7 +503,7 @@ var Inti = (function () {
     });
     var baruPekan = tglGabung.filter(function (d) { return d && d >= mulai && d <= akhir; }).length;
     return { anggota: jumlah, gerbang: [a.target_founding, a.target_cgt, a.target_launch], fase: a.fase, target: target, riwayat: riwayat,
-      mulai: (awalDariKalender && awalWaktu ? awalWaktu : batasRonde(awal).mulai).toISOString(), sekarang: k.now.toISOString(), tanggal_esm: tgl(a.tanggal_esm) ? isoTanggal(tgl(a.tanggal_esm)) : '', tanggal_launch: tgl(a.tanggal_grand_launch) ? isoTanggal(tgl(a.tanggal_grand_launch)) : '', tanggal_core_group: tgl(a.tanggal_core_group) ? isoTanggal(tgl(a.tanggal_core_group)) : '',
+      mulai: batasRonde(awal).mulai.toISOString(), tanggal_mulai: tgl(a.tanggal_mulai) ? isoTanggal(tgl(a.tanggal_mulai)) : '', sekarang: k.now.toISOString(), tanggal_esm: tgl(a.tanggal_esm) ? isoTanggal(tgl(a.tanggal_esm)) : '', tanggal_launch: tgl(a.tanggal_grand_launch) ? isoTanggal(tgl(a.tanggal_grand_launch)) : '', tanggal_core_group: tgl(a.tanggal_core_group) ? isoTanggal(tgl(a.tanggal_core_group)) : '',
       hari_ke_esm: hariKe(a.tanggal_esm), hari_ke_launch: hariKe(a.tanggal_grand_launch), tamu_pekan: tamuPekan, anggota_baru_pekan: baruPekan };
   }
 

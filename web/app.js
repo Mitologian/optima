@@ -463,11 +463,12 @@
     }).join('');
     // titik anggota: awal chapter (0), akhir tiap ronde yang sudah lewat, dan hari ini
     var data = (m.riwayat || []).filter(function (d) { return t(d.selesai) !== null; });
+    var tHari = Math.max(tNow, t0);   // sebelum Day 1: titik hari ini ditaruh di awal sumbu
     var pts = [[t0, 0]];
-    data.forEach(function (d) { var ms = t(d.selesai); if (ms < tNow) pts.push([ms, d.jumlah]); });
-    pts.push([tNow, m.anggota]);
+    data.forEach(function (d) { var ms = t(d.selesai); if (ms < tNow && ms > t0) pts.push([ms, d.jumlah]); });
+    pts.push([tHari, m.anggota]);
     var titik = pts.map(function (q) { return x(q[0]).toFixed(1) + ',' + y(q[1]).toFixed(1); });
-    var area = '<path class="g-area" d="M' + x(pts[0][0]).toFixed(1) + ',' + y(0).toFixed(1) + ' L' + titik.join(' L') + ' L' + x(tNow).toFixed(1) + ',' + y(0).toFixed(1) + ' Z"/>';
+    var area = '<path class="g-area" d="M' + x(pts[0][0]).toFixed(1) + ',' + y(0).toFixed(1) + ' L' + titik.join(' L') + ' L' + x(tHari).toFixed(1) + ',' + y(0).toFixed(1) + ' Z"/>';
     var jalur = '<polyline class="g-garis" points="' + titik.join(' ') + '"/>';
     // jalur rencana: 0 di awal, gerbang ESM pada tanggal ESM, gerbang Core Group pada tanggalnya (akhir fase BOD), gerbang Launch pada tanggal Grand Launch
     var tCore = m.tanggal_core_group ? t(m.tanggal_core_group + 'T00:00:00+07:00') : null;
@@ -487,7 +488,7 @@
       var cx = x(t(d.selesai) || tNow);
       return '<rect class="g-sentuh" x="' + (cx - lebarMin / 2).toFixed(1) + '" y="0" width="' + lebarMin + '" height="' + H + '" data-i="' + i + '"/>';
     }).join('');
-    var ujung = '<circle class="g-ujung" cx="' + x(tNow).toFixed(1) + '" cy="' + y(m.anggota).toFixed(1) + '" r="5"/>';
+    var ujung = '<circle class="g-ujung" cx="' + x(tHari).toFixed(1) + '" cy="' + y(m.anggota).toFixed(1) + '" r="5"/>';
     return '<div class="grafik" data-titik="' + esc(JSON.stringify(sentuhData)) + '">' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Member growth over time, now ' + m.anggota + ' members">' +
         '<line x1="' + kiri + '" x2="' + (W - kanan) + '" y1="' + y(0) + '" y2="' + y(0) + '" class="g-dasar"/>' +
@@ -3002,7 +3003,7 @@
   }
 
   var LABEL_ATUR = {
-    fase: 'Phase', tanggal_esm: 'ESM date', tanggal_grand_launch: 'Grand Launch date', tautan_zoom_cs: 'Coffee session Zoom link', tautan_form: 'Guest Form link (use the long docs.google.com link to prefill the inviter)', tautan_zoom_bod: 'Wednesday Zoom link', zoom_bod_id: 'Wednesday Zoom meeting ID', zoom_bod_kode: 'Wednesday Zoom passcode', form_entry_pengundang: 'Form field code for Invited by (entry.123...)',
+    fase: 'Phase', tanggal_mulai: 'Day 1 date (chart starts here)', tanggal_esm: 'ESM date', tanggal_grand_launch: 'Grand Launch date', tautan_zoom_cs: 'Coffee session Zoom link', tautan_form: 'Guest Form link (use the long docs.google.com link to prefill the inviter)', tautan_zoom_bod: 'Wednesday Zoom link', zoom_bod_id: 'Wednesday Zoom meeting ID', zoom_bod_kode: 'Wednesday Zoom passcode', form_entry_pengundang: 'Form field code for Invited by (entry.123...)',
     target_founding: 'Founding target', target_cgt: 'Core Group target', target_launch: 'Launch target', tanggal_core_group: 'Core Group date (end of BOD phase)', target_nama_min: 'Names per person, minimum', target_nama_maks: 'Names per person, maximum',
     target_gold: 'Gold path (new members)', target_driver: 'Drivers wanted', driver_ronde_min: 'Driver: rounds since joining', driver_hadir_bod: 'Driver: BOD attendance %',
     driver_undang: 'Driver: invited in % of rounds', driver_tamu_hadir: 'Driver: guests who came %', driver_konversi: 'Driver: guests who joined %', driver_lunch: 'Driver: Lunch Networking %', driver_aktif_ronde: 'Driver: active rounds', tim_maks: 'Team size, maximum members'

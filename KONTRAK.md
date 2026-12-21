@@ -88,6 +88,7 @@ Dua kolom: `kunci` · `nilai`.
 | `driver_hadir_bod` · `driver_undang` · `driver_tamu_hadir` · `driver_konversi` · `driver_lunch` | 80 · 60 · 60 · 20 · 50 (persen) |
 | `driver_aktif_ronde` | 2 (dari 4 minggu terakhir ada aksi di app) |
 | `hari_bod` | Rabu |
+| `tanggal_mulai` | 2027-01-13 |
 | `tanggal_esm` | 2027-03-24 |
 | `tanggal_core_group` | 2027-04-21 |
 | `tanggal_grand_launch` | 2027-06-09 |

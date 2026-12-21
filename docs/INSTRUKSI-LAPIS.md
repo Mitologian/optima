@@ -40,6 +40,7 @@ Akun `dedydahlan@gmail.com`, privat, editor hanya Coach Dedy dan Lapis.
    | `target_nama_min` | 20 |
    | `target_nama_maks` | 40 |
    | `hari_bod` | Rabu |
+   | `tanggal_mulai` | 2027-01-13 |
    | `tanggal_esm` | 2027-03-24 |
    | `tanggal_core_group` | 2027-04-21 |
    | `tanggal_grand_launch` | 2027-06-09 |

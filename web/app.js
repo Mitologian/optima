@@ -3232,7 +3232,8 @@
       ['misi', '', 'Welcome, ' + (S.profil.nama_depan || S.profil.nama || ''), 'A one-minute tour: where things are and what to tap.'],
       ['misi', '.langkah', 'Start with Next step', 'This card always shows the one thing to do now. Tap the red button to go straight there.'],
       ['undang', '#b-tambah', 'Who belongs in this chapter?', 'Think of business owners worth introducing. Tap Add a name and start with three today, then build up to ' + min + ' or more.'],
-      ['undang', '[data-undang]', 'Invite one guest a week', 'A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready. More wording is in Scripts.'],
+      ['undang', 'a[href="#skrip"]', 'Not sure what to say?', 'Tap Scripts for ready messages, from saying hi to inviting and answering doubts. Copy, then send.'],
+      ['undang', '[data-undang]', 'Invite one guest a week', 'A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready.'],
       ['minggu-next', '#isi-ev .kartu', 'Get guests registered', 'Share this invitation. Guests sign up through the personal link inside it, then appear under This week.' + (isLT() ? ' Tap Edit to update the event.' : '')],
       ['kursi', '.baris-kursi', 'Fill the empty seats', 'Red is filled, pink has prospects, dashed is empty. Know someone for an empty seat? Tap it to add the name.'],
       ['kursi', '[data-tk="anggota"]', 'See who has joined', 'Tap Member list to see every member and the classification each one holds.']

@@ -63,9 +63,17 @@ function barisVar(t, nama) {
   cek('Core Group Training tidak tampil', !daftar.acara.some(e => e.id_event === idCgt));
   cek('ESM tidak tampil', !daftar.acara.some(e => e.id_event === idEsm));
 
-  // ---------- 2. Centang di form ubah acara ----------
+  // ---------- 2. Centang di form ubah acara: hanya LDC ----------
   r = await call('LT0001', 'ubahAcara', { id_event: idTutup, buka_tamu: true });
-  cek('LT membuka acara custom lewat Edit', r.ok && r.buka_tamu === 'TRUE', JSON.stringify(r));
+  cek('LT tidak bisa membuka acara custom untuk tamu', !r.ok && /Only the LDC/.test(r.pesan), JSON.stringify(r));
+  r = await call('AGT001', 'ubahAcara', { id_event: idTutup, buka_tamu: true });
+  cek('member tidak bisa membuka acara custom untuk tamu', !r.ok, JSON.stringify(r));
+  r = await call('LT0001', 'tambahAcara', { jenis: 'Other', nama_acara: 'Uji LT', tanggal: tanggalDepan(46), jam_mulai: '18:00', jam_selesai: '20:00', mode: 'Onsite', lokasi: 'Kantor', ulang: 1, buka_tamu: true });
+  cek('LT tidak bisa menambah acara custom', !r.ok, JSON.stringify(r));
+  r = await call('AGT001', 'tambahAcara', { jenis: 'Other', nama_acara: 'Uji Member', tanggal: tanggalDepan(46), jam_mulai: '18:00', jam_selesai: '20:00', mode: 'Onsite', lokasi: 'Kantor', ulang: 1, buka_tamu: true });
+  cek('member tidak bisa menambah acara custom', !r.ok, JSON.stringify(r));
+  r = await call('LDC001', 'ubahAcara', { id_event: idTutup, buka_tamu: true });
+  cek('LDC membuka acara custom lewat Edit', r.ok && r.buka_tamu === 'TRUE', JSON.stringify(r));
   daftar = await call('', 'infoDaftar');
   cek('sesudah dibuka, acara custom tampil', daftar.acara.some(e => e.id_event === idTutup));
   r = await call('LDC001', 'ubahAcara', { id_event: idTutup, buka_tamu: false });
@@ -124,9 +132,9 @@ function barisVar(t, nama) {
   cek('undangan acara custom memakai nama acaranya', /Offline Networking Night/.test(undCustom) && !/Lunch Networking/.test(undCustom), undCustom);
   cek('undangan acara custom menyebut tempat dan peta, tanpa Zoom', /Jambuluwuk/.test(undCustom) && /maps\.app\.goo\.gl/.test(undCustom) && !/Zoom/i.test(undCustom));
 
-  // ---------- 6. Form tambah dan edit acara punya centang "Open for guest registration" ----------
+  // ---------- 6. Form tambah dan edit acara punya centang "Open for guest registration"; di edit hanya LDC ----------
   cek('form tambah acara punya centang', /Open for guest registration/.test(app) && /l-buka/.test(app));
-  cek('form edit acara mengirim buka_tamu', /if \(f\.buka_tamu\) data\.buka_tamu = f\.buka_tamu\.checked;/.test(app));
+  cek('form edit acara hanya LDC yang mengirim buka_tamu', /if \(ldc && f\.buka_tamu\) data\.buka_tamu = f\.buka_tamu\.checked;/.test(app) && /\(ldc && e\.jenis === 'Other' \? '<label class="saklar"><input type="checkbox" name="buka_tamu"/.test(app));
 
   console.log('lulus', ok, 'gagal', gagal);
 })();

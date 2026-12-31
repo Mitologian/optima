@@ -2468,7 +2468,7 @@
       (e.jenis === 'BOD' || e.jenis === 'Lunch Networking' || e.jenis === 'Other' ? '<p class="kecil" style="margin:6px 0 8px">Used in the invitation text members send. Leave a field empty to skip it.</p>' +
         '<label class="isian"><span>Opening sentences' + (e.jenis === 'BOD' ? ' (above the topic)' : ' (replaces the default intro)') + '</span><textarea name="pembuka" rows="4" maxlength="700" placeholder="' + esc(e.jenis === 'BOD' ? PEMBUKA_BOD : 'Default intro is used when empty') + '">' + esc(e.pembuka) + '</textarea></label>' +
         (e.jenis === 'BOD' ? '<label class="isian"><span>Topic title</span><input name="judul_topik" maxlength="120" value="' + esc(e.judul_topik) + '" placeholder="The Speed of Trust in Challenging Times"></label>' : '') : '') +
-      (e.jenis === 'Other' ? '<label class="saklar"><input type="checkbox" name="buka_tamu"' + (e.buka_tamu ? ' checked' : '') + '><span>Open for guest registration<br><span class="kecil">Shows on the sign-up page and can be chosen when members invite. Coffee session and Core Group Training are never opened.</span></span></label>' : '') +
+      (ldc && e.jenis === 'Other' ? '<label class="saklar"><input type="checkbox" name="buka_tamu"' + (e.buka_tamu ? ' checked' : '') + '><span>Open for guest registration<br><span class="kecil">Shows on the sign-up page and can be chosen when members invite. Only the LDC can change this. Coffee session and Core Group Training are never opened.</span></span></label>' : '') +
       '<label class="isian"><span>Speakers (one per line, with title)</span><textarea name="pembicara" rows="2" maxlength="240" placeholder="Grace Hakim, National Director BNI Indonesia">' + esc(e.pembicara) + '</textarea></label>' +
       '<label class="isian"><span>Fee (leave empty if free)</span><input name="biaya" maxlength="120" value="' + esc(e.biaya) + '" placeholder="Rp 175.000 for members and visitors (snack and beverages)"></label>' +
       '<label class="isian"><span>Map link (optional)</span><input name="tautan_lokasi" type="url" placeholder="https://maps.app.goo.gl/..." value="' + esc(e.tautan_lokasi) + '"></label>' +
@@ -2483,7 +2483,7 @@
           if (f.poster.value.trim() !== (e.poster || '')) data.poster = f.poster.value.trim();
           if (f.pembuka) data.pembuka = f.pembuka.value;
           if (f.judul_topik) data.judul_topik = f.judul_topik.value;
-          if (f.buka_tamu) data.buka_tamu = f.buka_tamu.checked;
+          if (ldc && f.buka_tamu) data.buka_tamu = f.buka_tamu.checked;
           if (ldc) { data.tanggal = f.tanggal.value; data.jam_mulai = f.jam_mulai.value; data.jam_selesai = f.jam_selesai.value; data.mode = f.mode.value; data.lokasi = f.lokasi.value; }
           var r = await api('ubahAcara', data);
           if (!r.ok) { sl.textContent = r.pesan; sl.hidden = false; return; }

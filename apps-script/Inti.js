@@ -2133,8 +2133,9 @@ var Inti = (function () {
       wajibLT(k);
       var e = k.tab('Events').filter(function (x) { return teks(x.id_event) === teks(b.id_event); })[0];
       if (!e) gagal('Event not found.');
-      // LT mengisi detail (pembicara, poster, topik, biaya, peta). Tanggal, jam, tempat, dan pembatalan hanya oleh LDC.
-      if (!k.isLDC() && ['tanggal', 'jam_mulai', 'jam_selesai', 'mode', 'lokasi', 'status'].some(function (f) { return b[f] !== undefined; })) gagal('Only the LDC can change the date, time, place, or cancel an event.');
+      // LT mengisi detail (pembicara, poster, topik, biaya, peta). Tanggal, jam, tempat, pembatalan, dan pilihan
+      // "Open for guest registration" hanya oleh LDC.
+      if (!k.isLDC() && ['tanggal', 'jam_mulai', 'jam_selesai', 'mode', 'lokasi', 'status', 'buka_tamu'].some(function (f) { return b[f] !== undefined; })) gagal('Only the LDC can change the date, time, place, cancel an event, or open it for guest registration.');
       var ubah = {};
       isiAcara(b, ubah);
       if (b.poster !== undefined) ubah.poster = tautanAman(b.poster);

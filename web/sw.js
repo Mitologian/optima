@@ -1,6 +1,6 @@
 /* Service worker: cangkang app disimpan untuk dibuka cepat, data selalu dari jaringan. */
-var CACHE = 'optima-web-v72';
-var CANGKANG = ['./', 'index.html', 'gaya.css', 'app.js', 'api.js', 'config.js', 'tiruan.js', '../apps-script/Inti.js', 'manifest.json', 'ikon/icon-192.png'];
+var CACHE = 'optima-web-v73';
+var CANGKANG = ['./', 'index.html', 'gaya.css', 'app.js', 'bahasa.js', 'api.js', 'config.js', 'tiruan.js', '../apps-script/Inti.js', 'manifest.json', 'ikon/icon-192.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CANGKANG); }));

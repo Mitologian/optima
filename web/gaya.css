@@ -573,3 +573,13 @@ li.tonggak .utama b { color: var(--merah); }
 .tur-kartu p { margin: 6px 0 14px; color: var(--tinta-2); }
 .tur-bawah { display: flex; align-items: center; gap: 8px; }
 .tur-bawah > span { margin-right: auto; }
+
+/* ---------- pilihan bahasa ---------- */
+.ganti-bahasa { display: inline-flex; flex: none; padding: 2px; border-radius: 99px; background: var(--kertas-2); border: 1px solid var(--garis); font-size: 11px; font-weight: 700; color: var(--abu); }
+.ganti-bahasa span { padding: 4px 7px; border-radius: 99px; line-height: 1.2; }
+.ganti-bahasa .kini { background: var(--merah); color: #fff; }
+.masuk-bahasa { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.tur-bahasa { display: grid; gap: 8px; }
+.kepala .keluar { white-space: nowrap; }
+.tombol { text-align: center; }
+@media (max-width: 359px) { .kepala-dalam { gap: 7px; } }

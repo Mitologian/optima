@@ -11,6 +11,19 @@
   var $toast = document.getElementById('toast');
 
   /* ---------- alat ---------- */
+  /* Bahasa app: teks di berkas ini tetap Inggris, terjemahannya di bahasa.js (baca keterangan di sana).
+     Isi tulisan orang diberi translate="no" supaya tidak ikut diterjemahkan. */
+  function confirm(s) { return window.confirm(Bahasa.t(s)); }
+  function tombolBahasa() {
+    var b = Bahasa.kini();
+    return '<button type="button" class="ganti-bahasa" data-bahasa translate="no" aria-label="' + (b === 'id' ? 'Bahasa Indonesia. Switch to English' : 'English. Ganti ke Bahasa Indonesia') + '"><span' + (b === 'id' ? ' class="kini"' : '') + '>ID</span><span' + (b === 'en' ? ' class="kini"' : '') + '>EN</span></button>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-bahasa]');
+    if (!t) return;
+    Bahasa.pilih(Bahasa.kini() === 'id' ? 'en' : 'id');
+    if (S.profil) rute(); else layarMasuk();
+  });
   function esc(s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -355,7 +368,7 @@
     $app.innerHTML =
       '<header class="kepala"><div class="kepala-dalam">' +
         '<div class="merek"><b>BNI</b><span>' + esc(S.atur.nama_chapter) + '</span></div>' +
-        '<span class="fase">' + esc(S.profil.nama_depan || S.profil.nama || '') + '</span>' +
+        '<span class="fase" translate="no">' + esc(S.profil.nama_depan || S.profil.nama || '') + '</span>' + tombolBahasa() +
         '<button class="keluar" id="keluar" aria-label="Log out">Log out</button>' +
       '</div></header>' +
       '<main class="wadah" id="isi"><div class="muat" style="margin-top:22px"></div><div class="muat"></div></main>' +
@@ -386,7 +399,7 @@
     var diundang = [2, 13, 21, 25];
     for (var i = 0; i < 32; i++) hias += '<i class="' + (pola.indexOf(i) >= 0 ? 'isi' : (diundang.indexOf(i) >= 0 ? 'undang' : '')) + '" style="animation-delay:' + (i * 18) + 'ms"></i>';
     $app.innerHTML =
-      '<div class="masuk">' +
+      '<div class="masuk"><div class="masuk-bahasa">' + tombolBahasa() + '</div>' +
         '<div class="merek-besar"><small>BNI CHAPTER</small><span>OPTIMA</span></div>' +
         '<p class="tagline-masuk">Optimal Network, Optimal Profits</p>' +
         '<p class="kecil" style="margin-top:6px">One classification per seat. Fill them together.</p>' +
@@ -440,7 +453,7 @@
     var fn = ({ misi: layarMisi, kursi: layarKursi, undang: layarUndang, minggu: layarMinggu, papan: layarPapan, tim: layarTim, skrip: layarSkrip })[layar];
     S.aktif = { fn: fn, isi: isi, sub: h[1] };
     fn(isi, h[1]);
-    if (!tur && !turSudah()) setTimeout(function () { if (S.profil && !tur && !turSudah() && $lembar.hidden) mulaiTur(); }, 500);
+    if (!tur && !turSudah()) setTimeout(function () { if (S.profil && !tur && !turSudah() && $lembar.hidden) mulaiTur(true); }, 500);
   }
   window.addEventListener('hashchange', rute);
 
@@ -592,8 +605,8 @@
   function kartuPengumuman(daftar) {
     if (!daftar.length) return '';
     function satu(a, buka) {
-      return '<details class="pengumuman"' + (buka ? ' open' : '') + '><summary><b>' + esc(a.judul) + '</b><em>' + esc(lalu(a.tanggal_tayang)) + '</em></summary>' +
-        '<p>' + esc(a.isi).replace(/\n/g, '<br>') + '</p>' + kartuPoster(a.poster) +
+      return '<details class="pengumuman"' + (buka ? ' open' : '') + '><summary><b translate="no">' + esc(a.judul) + '</b><em>' + esc(lalu(a.tanggal_tayang)) + '</em></summary>' +
+        '<p translate="no">' + esc(a.isi).replace(/\n/g, '<br>') + '</p>' + kartuPoster(a.poster) +
         '<p class="kecil redup">By ' + esc(a.oleh) + (a.tanggal_berakhir ? ' · until ' + esc(tglPendek(a.tanggal_berakhir)) : '') + '</p></details>';
     }
     var lama = daftar.slice(1, 4);
@@ -690,7 +703,7 @@
     html += '<p class="catatan-main" style="text-align:center"><button type="button" class="tautan-tombol" id="b-tur">App tour</button></p>';
 
     isi.innerHTML = html;
-    isi.querySelector('#b-tur').onclick = mulaiTur;
+    isi.querySelector('#b-tur').onclick = function () { mulaiTur(false); };
     pasangGrafik(isi);
     var bs = isi.querySelector('#b-sorot');
     if (bs) bs.onclick = function () { tandaiDilihat(sorot); isi.querySelector('.sorotan').remove(); };
@@ -1190,7 +1203,7 @@
           ta.value = buatSapaan(st.bahasa, st.dekat, depan, bidang);
           el.querySelector('#s-balasan').hidden = st.bahasa !== 'id';
           el.querySelector('#s-balasan-isi').innerHTML = BALASAN.map(function (b, i) {
-            return '<div class="balasan"><b>' + esc(b[0]) + '</b><p>' + esc(balasanTeks(b, st.dekat)).replace(/\n/g, '<br>') + '</p><button type="button" class="tombol kecil kedua" data-salin-balasan="' + i + '">Copy</button></div>';
+            return '<div class="balasan"><b>' + esc(b[0]) + '</b><p translate="no">' + esc(balasanTeks(b, st.dekat)).replace(/\n/g, '<br>') + '</p><button type="button" class="tombol kecil kedua" data-salin-balasan="' + i + '">Copy</button></div>';
           }).join('');
           el.querySelectorAll('[data-salin-balasan]').forEach(function (b) { b.onclick = function () { salinTeks(balasanTeks(BALASAN[Number(b.dataset.salinBalasan)], st.dekat), ta); toast('Reply copied.'); }; });
         }
@@ -1457,7 +1470,7 @@
           var tb = el.querySelector('#k-pesan-slot');
           tb.disabled = !st.pilih || (st.pilih === 'lain' && !st.lain);
           el.querySelector('#k-balasan').innerHTML = BALASAN.map(function (b, i) {
-            return '<div class="balasan"><b>' + esc(b[0]) + '</b><p>' + esc(balasanTeks(b, st.dekat)).replace(/\n/g, '<br>') + '</p><button type="button" class="tombol kecil kedua" data-balas="' + i + '">Copy</button></div>';
+            return '<div class="balasan"><b>' + esc(b[0]) + '</b><p translate="no">' + esc(balasanTeks(b, st.dekat)).replace(/\n/g, '<br>') + '</p><button type="button" class="tombol kecil kedua" data-balas="' + i + '">Copy</button></div>';
           }).join('');
           el.querySelectorAll('[data-balas]').forEach(function (b) { b.onclick = function () { salinTeks(balasanTeks(BALASAN[Number(b.dataset.balas)], st.dekat), ta); toast('Reply copied.'); }; });
         }
@@ -1717,7 +1730,7 @@
     var prog = (tm.acara_ronde || []).map(function (e) {
       return '<li class="program"><div class="utama"><b>' + esc(e.jenis === 'BOD' ? 'BOD' : e.nama_acara) + ' · ' + esc(tglPendek(e.tanggal)) + ' ' + esc(e.jam_mulai) + (e.jam_selesai ? ' to ' + esc(e.jam_selesai) : '') + '</b>' +
         '<span>' + esc(e.mode === 'Online' ? 'Online, ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Onsite')) + '</span>' +
-        '<span>' + (e.judul_topik || e.pembicara ? esc([e.judul_topik, e.pembicara ? 'with ' + e.pembicara.replace(/[\n;]+/g, ', ') : ''].filter(Boolean).join(' ')) : 'Speaker to be announced') + '</span></div></li>';
+        '<span>' + (e.judul_topik || e.pembicara ? esc([e.judul_topik, e.pembicara ? 'with ' + e.pembicara.replace(/[\n;]+/g, ', ') : ''].filter(Boolean).join(' · ')) : 'Speaker to be announced') + '</span></div></li>';
     }).join('');
     var perAcara = {};
     tm.tamu.forEach(function (g) { var kunci = g.tanggal + '|' + g.jam_mulai + '|' + g.jenis; (perAcara[kunci] = perAcara[kunci] || []).push(g); });
@@ -2421,7 +2434,7 @@
     w.innerHTML =
       '<div class="judul-bagian"><h2>Announcements</h2><button class="tombol kecil" id="p-baru">New</button></div>' +
       '<section class="kartu">' + (pg.pengumuman.length ? '<ul class="daftar">' + pg.pengumuman.map(function (a) {
-        return '<li><div class="utama"><b>' + esc(a.judul) + '</b><span>' + esc(lalu(a.tanggal_tayang)) + ' · by ' + esc(a.oleh) + (a.tanggal_berakhir ? ' · until ' + esc(tglPendek(a.tanggal_berakhir)) : '') + '</span></div>' +
+        return '<li><div class="utama"><b translate="no">' + esc(a.judul) + '</b><span>' + esc(lalu(a.tanggal_tayang)) + ' · by ' + esc(a.oleh) + (a.tanggal_berakhir ? ' · until ' + esc(tglPendek(a.tanggal_berakhir)) : '') + '</span></div>' +
           '<button class="tombol kecil kedua" data-ubah="' + esc(a.id_pengumuman) + '">Edit</button><button class="tombol kecil kedua" data-hapus="' + esc(a.id_pengumuman) + '">Remove</button></li>';
       }).join('') + '</ul>' : '<p class="kosong-isi">No active announcements. Members see announcements on Home.</p>') + '</section>' +
       '<p class="catatan-main">Wednesday events, speakers and posters are set in <a class="tautan" href="#minggu-next">Event, Next event</a>.</p>';
@@ -3075,11 +3088,11 @@
     w.innerHTML = '<div class="muat"></div>';
     var r = await api('lihatTab', { tab: tabData });
     var TAB = ['Undangan', 'Hadir', 'Events', 'Wawancara', 'Jadwal_CS', 'Responses', 'Butuh', 'Lencana', 'Pengumuman', 'Log'];
-    var pilih = '<label class="isian"><span>Table</span><select id="pil-tab">' + TAB.map(function (t) { return '<option' + (t === tabData ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>';
+    var pilih = '<label class="isian"><span>Table</span><select id="pil-tab" translate="no">' + TAB.map(function (t) { return '<option' + (t === tabData ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>';
     if (!r.ok) { w.innerHTML = pilih + '<p class="kosong-isi">' + esc(r.pesan) + '</p>'; }
     else {
       w.innerHTML = pilih + '<p class="kecil" style="margin:0 2px 8px">' + r.total + ' rows' + (r.total > r.baris.length ? ', newest ' + r.baris.length + ' shown' : '') + '. Read only.</p>' +
-        (r.baris.length ? '<div class="tabel-gulir"><table class="tabel-data"><thead><tr>' + r.kolom.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (r.baris.length ? '<div class="tabel-gulir"><table class="tabel-data" translate="no"><thead><tr>' + r.kolom.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           r.baris.map(function (b) { return '<tr>' + b.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : '<p class="kosong-isi">This table is empty.</p>') +
         '<p class="catatan-main">People and access codes are managed in People. To correct something here, ask Lapis or edit the sheet.</p>';
     }
@@ -3208,6 +3221,7 @@
   }
 
   /* ---------- TUR: perkenalan singkat saat pertama login, satu kali per orang per perangkat (optima_tur).
+     Kartu pertamanya pilihan bahasa (kecuali diulang lewat "App tour").
      Berjalan di atas layar aslinya: pindah layar, menyorot satu elemen, satu kartu teks pendek. Tidak menulis data apa pun.
      Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat "App tour" di bawah Home.
      Bila tombol atau menu berubah, sesuaikan langkahTur(). Langkah: [hash, selector, judul, isi]. ---------- */
@@ -3228,13 +3242,13 @@
       isLDC() ? ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'People and access codes, announcements, insights, launch calendar, and settings.']
               : ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'Contacts of members and prospects, announcements, and insights.']);
     else L.push(['papan', '#isi .kartu', 'Follow the Board', 'Team and individual results. This round starts fresh every Thursday.']);
-    L.push(['misi', '#b-tur', 'Ready to go', 'To see this again, tap App tour at the bottom of Home.']);
+    L.push(['misi', '#b-tur', 'Ready to go', 'To see this again, tap App tour at the bottom of Home. Change the language with ID or EN at the top.']);
     return L;
   }
   var tur = null, turPindah = false;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
-  function turSudah() { return !!turData()[S.profil.id_orang]; }
-  function mulaiTur() {
+  function turSudah() { return turData()[S.profil.id_orang] >= 2; }
+  function mulaiTur(pilihBahasa) {
     if (tur) return;
     tutupLembar();
     tabKursi = 'papan';
@@ -3244,7 +3258,7 @@
     document.body.appendChild(el);
     document.body.style.overflow = 'hidden';
     $app.inert = true;
-    tur = { el: el, sorot: el.firstChild, kartu: el.lastChild, langkah: langkahTur(), i: 0, hash: '', sasaran: null, jam: setInterval(letakTur, 150) };
+    tur = { el: el, sorot: el.firstChild, kartu: el.lastChild, langkah: langkahTur(), pilihBahasa: pilihBahasa, i: 0, hash: '', sasaran: null, jam: setInterval(letakTur, 150) };
     el.firstChild.onclick = function () { geserTur(1); };
     tampilTur();
   }
@@ -3262,7 +3276,7 @@
     $app.inert = false;
     document.body.style.overflow = '';
     if (!selesai) return;
-    var d = turData(); d[S.profil.id_orang] = 1; simpan('optima_tur', JSON.stringify(d));
+    var d = turData(); d[S.profil.id_orang] = 2; simpan('optima_tur', JSON.stringify(d));
     tabEvent = 'pekan';
     history.replaceState(null, '', '#misi');
     rute();
@@ -3277,8 +3291,9 @@
       try { rute(); } finally { turPindah = false; }
       document.body.style.overflow = 'hidden';
     }
+    if (awal && tur.pilihBahasa) { kartuBahasa(); return; }
     tur.kartu.innerHTML = '<h2 id="tur-judul">' + esc(x[2]) + '</h2><p id="tur-isi">' + esc(x[3]) + '</p>' +
-      '<div class="tur-bawah"><span class="kecil redup">' + (tur.i + 1) + ' of ' + tur.langkah.length + '</span>' +
+      '<div class="tur-bawah"><span class="kecil redup">' + (tur.i + 1) + '/' + tur.langkah.length + '</span>' +
       (akhir ? '' : '<button type="button" class="tombol teks" data-tur="lewat">Skip</button>') +
       (awal ? '' : '<button type="button" class="tombol kecil kedua" data-tur="kembali">Back</button>') +
       '<button type="button" class="tombol kecil" data-tur="lanjut">' + (awal ? 'Start' : akhir ? 'Done' : 'Next') + '</button></div>';
@@ -3286,6 +3301,17 @@
       b.onclick = function () { if (b.dataset.tur === 'lewat') tutupTur(true); else geserTur(b.dataset.tur === 'lanjut' ? 1 : -1); };
     });
     tur.kartu.querySelector('[data-tur="lanjut"]').focus({ preventScroll: true });
+    letakTur();
+  }
+  function kartuBahasa() {
+    var n = esc(S.profil.nama_depan || S.profil.nama || '');
+    tur.kartu.innerHTML = '<div translate="no"><h2 id="tur-judul">Selamat datang, ' + n + '<br>Welcome</h2>' +
+      '<p id="tur-isi">Pilih bahasa untuk app ini. Bisa diganti kapan saja lewat ID atau EN di atas.<br><span class="kecil redup">Choose a language. Change it anytime with ID or EN at the top.</span></p>' +
+      '<div class="tur-bahasa"><button type="button" class="tombol kedua" data-pilih="id">Bahasa Indonesia</button><button type="button" class="tombol kedua" data-pilih="en">English</button></div></div>';
+    tur.kartu.querySelectorAll('[data-pilih]').forEach(function (b) {
+      b.onclick = function () { Bahasa.pilih(b.dataset.pilih); tur.hash = ''; geserTur(1); };
+    });
+    tur.kartu.querySelector('[data-pilih="' + Bahasa.kini() + '"]').focus({ preventScroll: true });
     letakTur();
   }
   /* Dipanggil berkala: layar bisa selesai dimuat atau digambar ulang saat tur berjalan. */

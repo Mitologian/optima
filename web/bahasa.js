@@ -1137,7 +1137,9 @@ This card always shows the one thing to do now. Tap the red button to go straigh
 Who belongs in this chapter? => Siapa yang cocok di chapter ini?
 Think of business owners worth introducing. Tap Add a name and start with three today, then build up to {0} or more. => Ingat para pemilik bisnis yang layak dikenalkan. Ketuk Tambah nama, mulai dari tiga nama hari ini, lalu tambah sampai {0} atau lebih.
 Invite one guest a week => Undang satu tamu setiap pekan
-A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready. More wording is in Scripts. => Nama baru berarti setelah diundang. Ketuk Undang, pilih acaranya, dan pesan WhatsApp sudah siap. Pilihan kalimat lain ada di Contoh pesan.
+A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready. => Nama baru berarti setelah diundang. Ketuk Undang, pilih acaranya, dan pesan WhatsApp sudah siap.
+Not sure what to say? => Bingung mau menulis apa?
+Tap Scripts for ready messages, from saying hi to inviting and answering doubts. Copy, then send. => Ketuk Contoh pesan untuk teks siap pakai, dari menyapa, mengundang, sampai menjawab keberatan. Salin, lalu kirim.
 Get guests registered => Pastikan tamu terdaftar
 Share this invitation. Guests sign up through the personal link inside it, then appear under This week. => Bagikan undangan ini. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini.
 Share this invitation. Guests sign up through the personal link inside it, then appear under This week. Tap Edit to update the event. => Bagikan undangan ini. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini. Ketuk Ubah untuk memperbarui acaranya.

@@ -3189,11 +3189,11 @@
     var L = [
       ['misi', '', 'Welcome, ' + (S.profil.nama_depan || S.profil.nama || ''), 'A one-minute tour: where things are and what to tap.'],
       ['misi', '.langkah', 'Start with Next step', 'This card always shows the one thing to do now. Tap the red button to go straight there.'],
-      ['undang', '#b-tambah', 'Add a name', 'Tap here and type a name and their business. The goal is ' + min + ' to ' + maks + ' names.'],
-      ['undang', '[data-undang]', 'Invite on WhatsApp', 'Each new name gets an Invite button. Tap it, choose an event, and the message is ready to send.'],
-      ['undang', 'a[href="#skrip"]', 'Not sure what to say?', 'Tap Scripts for ready messages, from the first hello to the coffee session.'],
-      ['minggu-next', '#isi-ev .kartu', 'See the next event', 'Date, speaker, and an invitation with a personal registration link. ' + (isLDC() ? 'Tap Edit to update the details.' : isLT() ? 'Tap Edit to update speaker, topic, and poster.' : 'Copy it or share it on WhatsApp.')],
-      ['kursi', '.baris-kursi', 'Find the empty seats', 'One classification per seat. Red is filled, pink has prospects, dashed is empty. Tap a seat to add a prospect.']
+      ['undang', '#b-tambah', 'Who belongs in this chapter?', 'Think of business owners worth introducing. Tap Add a name and start with three today, then build up to ' + min + ' or more.'],
+      ['undang', '[data-undang]', 'Invite one guest a week', 'A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready. More wording is in Scripts.'],
+      ['minggu-next', '#isi-ev .kartu', 'Get guests registered', 'Share this invitation. Guests sign up through the personal link inside it, then appear under This week.' + (isLT() ? ' Tap Edit to update the event.' : '')],
+      ['kursi', '.baris-kursi', 'Fill the empty seats', 'Red is filled, pink has prospects, dashed is empty. Know someone for an empty seat? Tap it to add the name.'],
+      ['kursi', '[data-tk="anggota"]', 'See who has joined', 'Tap Member list to see every member and the classification each one holds.']
     ];
     if (isLT()) L.push(
       ['tim-calon', '.seg', 'Move prospects forward', 'Follow each prospect from left to right: set the interview, then tap Applied, then Joined.'],
@@ -3210,6 +3210,7 @@
   function mulaiTur() {
     if (tur) return;
     tutupLembar();
+    tabKursi = 'papan';
     var el = document.createElement('div');
     el.className = 'tur';
     el.innerHTML = '<div class="tur-sorot"></div><div class="tur-kartu" role="dialog" aria-modal="true" aria-labelledby="tur-judul" aria-describedby="tur-isi"></div>';

@@ -94,6 +94,14 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
   function judulAcara(e) { return e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'Acara'); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }
   function tempat(e) { return e.mode === 'Online' ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Lokasi menyusul'); }
+  /* Teks yang mengikuti format acara: online menyebut link Zoom, onsite menyebut detail acara dan lokasi (tanpa Zoom). */
+  function notaWhatsApp(e) {
+    return e && e.mode === 'Online' ? 'Link Zoom dan detail acara dikirim ke nomor ini.' : 'Detail acara dan lokasi dikirim ke nomor ini.';
+  }
+  function pesanSetelahDaftar(a) {
+    if (a && a.mode === 'Online') return 'Terima kasih telah mengonfirmasi kehadiran Anda dengan mengisi form ini. Kami akan mengirimkan link Zoom dan detail yang dibutuhkan lewat WhatsApp sebelum acara. Mohon pastikan nomor WhatsApp Anda aktif.';
+    return 'Terima kasih telah mengonfirmasi kehadiran Anda dengan mengisi form ini. Kami akan mengirimkan detail acara' + (a && a.lokasi ? ', lokasi (' + a.lokasi + '),' : ' dan lokasi') + ' serta informasi yang dibutuhkan lewat WhatsApp sebelum acara. Mohon pastikan nomor WhatsApp Anda aktif.';
+  }
   function urlGambar(u) {
     u = String(u || '');
     var m = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/^https:\/\/drive\.google\.com\/open\?id=([\w-]+)/);
@@ -116,13 +124,13 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
   function rincianAcara(e) {
     var gambar = urlGambar(e.poster);
     var pembicara = String(e.pembicara || '').split(/[\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
-    var deskripsi = e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : DEFAULT_LUNCH);
+    var deskripsi = e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
     var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? ' <a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
     return '<div class="detail">' +
       (gambar ? '<img src="' + esc(gambar) + '" alt="Poster ' + esc(judulAcara(e)) + '" onerror="this.remove()">' : '') +
       '<div class="isi"><h3>' + esc(judulAcara(e)) + '</h3>' +
       (e.judul_topik ? '<div class="topik">' + esc(e.judul_topik) + '</div>' : '') +
-      paragraf(deskripsi) +
+      (deskripsi ? paragraf(deskripsi) : '') +
       (pembicara.length ? '<ul class="pembicara">' + pembicara.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<div class="baris"><em>&#128197;</em><span>' + esc(tanggalLengkap(e.tanggal)) + '</span></div>' +
       '<div class="baris"><em>&#9200;</em><span>' + esc(jamAcara(e)) + '</span></div>' +
@@ -148,7 +156,7 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
       (info.pengundang ? '' : '<div class="isian" id="cari"><span style="display:block;font-size:14px;font-weight:600;margin:14px 0 4px">Siapa yang mengundang Anda? (boleh dikosongkan)</span><input type="text" id="cari-q" autocomplete="off" placeholder="Ketik nama pengundang" aria-label="Nama pengundang"><div id="cari-hasil" class="hasil"></div><small id="cari-pilih" class="kecil"></small></div>') +
       '<h2>Data Anda</h2>' +
       '<label class="isian"><span>Nama lengkap</span><input type="text" name="nama" autocomplete="name" required></label>' +
-      '<label class="isian"><span>Nomor WhatsApp</span><input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required><small>Link Zoom dan detail acara dikirim ke nomor ini.</small></label>' +
+      '<label class="isian"><span>Nomor WhatsApp</span><input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required><small id="nota-wa">' + esc(notaWhatsApp(info.acara.some(function (e) { return e.id_event === pilih; }) ? info.acara.filter(function (e) { return e.id_event === pilih; })[0] : info.acara[0])) + '</small></label>' +
       '<label class="isian"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="nama@perusahaan.com" required></label>' +
       '<label class="isian"><span>Nama bisnis atau perusahaan</span><input type="text" name="perusahaan" autocomplete="organization" required></label>' +
       '<label class="isian"><span>Bidang usaha</span><input type="text" name="usaha" placeholder="Contoh: katering, arsitek, percetakan" required></label>' +
@@ -162,6 +170,8 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
       var id = f.acara.value || pilih;
       var e = info.acara.filter(function (z) { return z.id_event === id; })[0];
       document.getElementById('rincian').innerHTML = e ? rincianAcara(e) : '';
+      var nota = document.getElementById('nota-wa');
+      if (nota) nota.textContent = notaWhatsApp(e);
     }
     tampilRincian();
     f.querySelectorAll('input[name=acara]').forEach(function (r) { r.onchange = tampilRincian; });
@@ -193,8 +203,8 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
       if (!r.ok) { salah.textContent = r.pesan || 'Pendaftaran belum berhasil. Silakan coba lagi.'; salah.hidden = false; tombol.disabled = false; tombol.textContent = 'Daftar'; return; }
       var a = r.acara || info.acara.filter(function (e) { return e.id_event === f.acara.value; })[0];
       $isi.innerHTML = '<div class="selesai"><h2>Terima kasih, ' + esc((r.nama || f.nama.value).trim().split(/\s+/)[0]) + '!</h2>' +
-        '<p>Anda sudah terdaftar di <b>' + esc(a ? judulAcara(a) : 'acara kami') + '</b>' + (a ? ',<br><b>' + esc(tanggalLengkap(a.tanggal)) + '</b>, pukul <b>' + esc(jamAcara(a)) + '</b>.' : '.') + '</p>' +
-        '<p>Terima kasih telah mengonfirmasi kehadiran Anda dengan mengisi form ini. Kami akan mengirimkan link Zoom dan detail yang dibutuhkan lewat WhatsApp sebelum acara. Mohon pastikan nomor WhatsApp Anda aktif.</p>' +
+        '<p>Anda sudah terdaftar di <b>' + esc(a ? judulAcara(a) : 'acara kami') + '</b>' + (a ? ',<br><b>' + esc(tanggalLengkap(a.tanggal)) + '</b>, pukul <b>' + esc(jamAcara(a)) + '</b>' + (a.mode === 'Online' ? '.' : (a.lokasi ? '.<br><b>' + esc(a.lokasi) + '</b>' : '.')) : '.') + '</p>' +
+        '<p>' + esc(pesanSetelahDaftar(a)) + '</p>' +
         (r.pengundang ? '<p class="kecil">Undangan dari ' + esc(r.pengundang) + '.</p>' : '') + '</div>';
       window.scrollTo(0, 0);
     };

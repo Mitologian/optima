@@ -918,8 +918,11 @@
     gambar();
     return { set: function (k) { pilihKey = k; gambar(); } };
   }
+  /* Nama acara untuk tampilan: BOD dan Lunch Networking memakai namanya sendiri, acara custom memakai nama_acara. */
+  function namaAcara(e) { return e.jenis === 'BOD' ? 'BOD' : (e.jenis === 'Lunch Networking' ? 'Lunch Networking' : (e.nama_acara || 'Event')); }
+  function namaAcaraPendek(e) { return e.jenis === 'BOD' ? 'BOD' : (e.jenis === 'Lunch Networking' ? 'Lunch' : (e.nama_acara || 'Event')); }
   function itemAcara(e) {
-    return { key: e.id_event, tanggal: e.tanggal, judul: e.jenis === 'BOD' ? 'BOD ' + e.jam_mulai : 'Lunch Networking ' + e.jam_mulai,
+    return { key: e.id_event, tanggal: e.tanggal, judul: namaAcara(e) + ' ' + e.jam_mulai,
       sub: (e.jam_selesai ? e.jam_mulai + ' to ' + e.jam_selesai + ' · ' : '') + (e.mode === 'Online' ? 'Online, ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Onsite')) };
   }
 
@@ -975,9 +978,10 @@
     var p = PRONOMINA[kedekatan];
     return b[1].replace(/\{Aku\}/g, p.aku.charAt(0).toUpperCase() + p.aku.slice(1)).replace(/\{aku\}/g, p.aku).replace(/\{kamu\}/g, p.kamu);
   }
-  /* Acara yang bisa dipilih untuk mengundang: BOD dan Lunch Networking yang sedang tampil di halaman pendaftaran (terdekat). Bila tidak ada yang bertanda, semuanya. */
+  /* Acara yang bisa dipilih untuk mengundang: BOD, Lunch Networking, dan acara custom (jenis Other) yang dibuka untuk tamu,
+     yang sedang tampil di halaman pendaftaran (terdekat). Bila tidak ada yang bertanda, semuanya. */
   function acaraUndang(daftar) {
-    var semua = (daftar || []).filter(function (e) { return e.jenis === 'BOD' || e.jenis === 'Lunch Networking'; });
+    var semua = (daftar || []).filter(function (e) { return e.jenis === 'BOD' || e.jenis === 'Lunch Networking' || (e.jenis === 'Other' && (e.buka_tamu || e.di_form)); });
     var buka = semua.filter(function (e) { return e.di_form; });
     return buka.length ? buka : semua;
   }
@@ -1014,7 +1018,7 @@
       return '<li><div class="utama"><b>' + judul + '</b><span>' + (ada ? ket : 'Not set yet. The LDC adds it in Settings.') + '</span></div>' + (ada ? '<button class="tombol kecil kedua" type="button" data-salin-link="' + esc(id) + '">Copy</button>' : '') + '</li>';
     }
     var pesanAcara = tanpaAcara ? '' : acaraUndang(ACARA_BAGI).slice(0, 4).map(function (e) {
-      return baris((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' invitation, ' + esc(tglPendek(e.tanggal)), 'Ready to paste under the poster you forward.', true, 'ev:' + e.id_event);
+      return baris(namaAcara(e) + ' invitation, ' + esc(tglPendek(e.tanggal)), 'Ready to paste under the poster you forward.', true, 'ev:' + e.id_event);
     }).join('');
     return '<div class="judul-bagian"><h2>Links to share</h2></div><section class="kartu"><ul class="daftar">' +
       pesanAcara +
@@ -1064,6 +1068,17 @@
         (e.biaya ? '🏷️ ' + e.biaya + '\n\n' : '') +
         '*Limited seat. You must be invited to join.*\nGet yours from the person sharing this information with you, or go to the link above to see if invites are still available for you.';
     }
+    /* Acara custom (jenis Other) yang dibuka untuk tamu: nama acaranya tampil di judul pesan, bukan "Lunch Networking". */
+    if (e.jenis !== 'Lunch Networking') {
+      return (e.pembuka || PEMBUKA_LUNCH) + '\n\n' +
+        '*📣 ' + namaAcara(e) + '*\n\n' +
+        (pembicara.length ? 'Listen to insights for business owners, with:\n\n' + pembicara.map(function (x) { return '- *' + x + '*'; }).join('\n') + '\n\n' : '') +
+        '🗓️ ' + tglEnPenuh(e.tanggal) + ', at ' + rentangJamEn(e.jam_mulai, e.jam_selesai) + ' (WIB)\n\n' +
+        '📍 *' + tempat + '*' + peta + '\n\n' +
+        (e.biaya ? '🏷️ ' + e.biaya + '\n\n' : '') +
+        'Register here: ' + tautan + '\n\n' +
+        "Great networking isn't luck, it's built with purpose. Come see for yourself!";
+    }
     return (e.pembuka || PEMBUKA_LUNCH) + '\n\n' +
       '📅 ' + tglEnPenuh(e.tanggal) + '\n' +
       '⏰ ' + rentangJamEn(e.jam_mulai, e.jam_selesai) + '\n' +
@@ -1078,10 +1093,10 @@
   function lembarUndangan(o) {
     var depan = o.nama.split(/\s+/)[0];
     var st = { idEv: o.idEv || (o.acara[0] && o.acara[0].id_event), tercatat: !!o.tercatat, wa: o.wa || '' };
-    var jenisNama = o.acara[0] && o.acara[0].jenis === 'BOD' ? 'BOD' : 'Lunch Networking';
+    var jenisNama = o.acara[0] ? namaAcara(o.acara[0]) : 'the event';
     function acaraDipilih() { return o.acara.filter(function (z) { return z.id_event === st.idEv; })[0]; }
     bukaLembar(
-      '<h2>Invite ' + esc(depan) + ' to ' + jenisNama + '</h2>' +
+      '<h2>Invite ' + esc(depan) + ' to ' + esc(jenisNama) + '</h2>' +
       '<p class="kecil" id="u-info" style="margin:4px 0 12px">' + (st.tercatat ? 'Invitation recorded. The message can be sent again if needed.' : 'Pick the date, then send the message. The invitation is recorded when it is sent.') + '</p>' +
       '<div id="u-ev" style="margin-bottom:12px"></div>' +
       (st.wa ? '' : '<label class="isian"><span>WhatsApp ' + esc(depan) + '</span><input id="u-wa" inputmode="tel" placeholder="08..." autocomplete="off"></label>') +
@@ -1584,9 +1599,10 @@
       });
   }
 
-  /* Pilihan undang untuk anggota: BOD, Lunch Networking, atau langsung coffee session */
+  /* Pilihan undang untuk anggota: BOD, Lunch Networking, acara custom yang dibuka untuk tamu, atau langsung coffee session */
   function lembarPilihUndang(u, acara, segarkan) {
     var bod = acara.filter(function (e) { return e.jenis === 'BOD'; }), lunch = acara.filter(function (e) { return e.jenis === 'Lunch Networking'; });
+    var custom = acara.filter(function (e) { return e.jenis === 'Other' && (e.buka_tamu || e.di_form); });
     var belum = !u.status_undangan && u.tahap === 'Listed';
     var bisaKopi = ['Listed', 'Invited', 'Attended', 'Coffee_Scheduled'].indexOf(u.tahap) >= 0;
     var ulang = ['Diundang', 'Terdaftar'].indexOf(u.status_undangan) >= 0 && ['Listed', 'Invited'].indexOf(u.tahap) >= 0 && u.acara_detail;
@@ -1594,12 +1610,13 @@
     function ringkas(l) { return l.length === 1 ? tglHari(l[0].tanggal) + ' ' + l[0].jam_mulai : l.length + ' dates open'; }
     bukaLembar('<h2>Invite ' + esc(depan) + '</h2><p class="kecil" style="margin:6px 0 14px">' + esc(u.bidang) + '</p>' +
       '<div class="pilihan kolom">' +
-      (ulang ? '<button type="button" id="p-lanjut"><b>Send the invitation again</b><small>' + esc((u.acara_detail.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' ' + tglPendek(u.acara_detail.tanggal) + ' · ' + (u.status_undangan === 'Terdaftar' ? 'registered' : 'not registered yet')) + '</small></button>' : '') +
+      (ulang ? '<button type="button" id="p-lanjut"><b>Send the invitation again</b><small>' + esc(namaAcara(u.acara_detail) + ' ' + tglPendek(u.acara_detail.tanggal) + ' · ' + (u.status_undangan === 'Terdaftar' ? 'registered' : 'not registered yet')) + '</small></button>' : '') +
       (belum && bod.length ? '<button type="button" id="p-bod"><b>BOD</b><small>Wednesday morning · ' + esc(ringkas(bod)) + '</small></button>' : '') +
       (belum && lunch.length ? '<button type="button" id="p-lunch"><b>Lunch Networking</b><small>Wednesday lunch · ' + esc(ringkas(lunch)) + '</small></button>' : '') +
+      (belum ? custom.map(function (e, i) { return '<button type="button" data-custom="' + i + '"><b>' + esc(namaAcara(e)) + '</b><small>' + esc(tglHari(e.tanggal) + ' ' + e.jam_mulai + (e.lokasi ? ' · ' + e.lokasi : '')) + '</small></button>'; }).join('') : '') +
       (bisaKopi ? '<button type="button" id="p-kopi"><b>' + (u.tahap === 'Coffee_Scheduled' ? 'Coffee session booked' : 'Coffee session') + '</b><small>' + (u.tahap === 'Coffee_Scheduled' ? 'See the time, confirm, or change it' : '30 minutes 1 on 1 with Coach Dedy or the launch team') + '</small></button>' : '') +
       '</div>' +
-      (belum && !bod.length && !lunch.length ? '<p class="kecil redup" style="margin:10px 2px 0">No Wednesday events are open yet. A coffee session works for now.</p>' : '') +
+      (belum && !bod.length && !lunch.length && !custom.length ? '<p class="kecil redup" style="margin:10px 2px 0">No Wednesday events are open yet. A coffee session works for now.</p>' : '') +
       '<div class="baris-tombol" style="margin-top:12px"><button type="button" class="tombol kedua" id="p-sapa">Say hi first</button></div>' +
       '<p class="kecil redup" style="margin:12px 2px 0"><button type="button" class="tautan-tombol" id="p-ubah">Edit name or number</button>' +
       (u.status_undangan === 'Diundang' ? ' · <button type="button" class="tautan-tombol" id="p-ganti">Change event</button> · <button type="button" class="tautan-tombol" id="p-batal">Cancel invitation</button>' : '') + '</p>',
@@ -1623,6 +1640,9 @@
         }
         var kb = el.querySelector('#p-bod'); if (kb) kb.onclick = buka(bod[0].id_event, bod, false);
         var kl = el.querySelector('#p-lunch'); if (kl) kl.onclick = buka(lunch[0].id_event, lunch, false);
+        el.querySelectorAll('[data-custom]').forEach(function (bt) {
+          bt.onclick = buka(custom[Number(bt.dataset.custom)].id_event, custom, false);
+        });
         var c = el.querySelector('#p-kopi');
         if (c) c.onclick = function () { lembarKopi({ id_orang: u.id_orang, nama: u.nama, whatsapp: u.whatsapp, bidang: u.bidang, bisnis: u.bisnis, tahap: u.tahap, segarkan: segarkan }); };
       });
@@ -1692,7 +1712,7 @@
     if (!tm.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(tm.pesan) + '</p>'; return; }
     function baris(g) {
       var chip = g.bergabung ? '<span class="chip emas">Joined</span>' : g.status === 'Hadir' ? '<span class="chip hijau">Present</span>' : '<span class="chip">Registered</span>';
-      return '<li><span class="lambang">' + inisial(g.nama) + '</span><div class="utama"><b>' + esc(g.nama) + '</b><span>' + esc(g.bidang) + ' · ' + esc(g.jenis === 'BOD' ? 'BOD' : 'Lunch') + ' ' + esc(g.jam_mulai) + ' · invited by ' + esc(g.saya ? 'me' : (g.pengundang || 'the chapter')) + '</span></div>' + chip + '</li>';
+      return '<li><span class="lambang">' + inisial(g.nama) + '</span><div class="utama"><b>' + esc(g.nama) + '</b><span>' + esc(g.bidang) + ' · ' + esc(g.jenis === 'BOD' ? 'BOD' : g.jenis === 'Lunch Networking' ? 'Lunch' : (g.acara || 'Event')) + ' ' + esc(g.jam_mulai) + ' · invited by ' + esc(g.saya ? 'me' : (g.pengundang || 'the chapter')) + '</span></div>' + chip + '</li>';
     }
     var prog = (tm.acara_ronde || []).map(function (e) {
       return '<li class="program"><div class="utama"><b>' + esc(e.jenis === 'BOD' ? 'BOD' : e.nama_acara) + ' · ' + esc(tglPendek(e.tanggal)) + ' ' + esc(e.jam_mulai) + (e.jam_selesai ? ' to ' + esc(e.jam_selesai) : '') + '</b>' +
@@ -1704,7 +1724,7 @@
     var hadir = tm.tamu.filter(function (g) { return g.status === 'Hadir' || g.bergabung; }).length;
     var daftarTamuPerAcara = Object.keys(perAcara).sort().map(function (kunci) {
       var l = perAcara[kunci], g0 = l[0], milikku = l.filter(function (g) { return g.saya; }).length;
-      return '<div class="judul-bagian"><h2>' + esc((g0.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' · ' + tglPendek(g0.tanggal) + ' ' + g0.jam_mulai) + '</h2><span class="kecil">' + l.length + ' visitor' + (l.length > 1 ? 's' : '') + (milikku ? ' · ' + milikku + ' mine' : '') + '</span></div>' +
+      return '<div class="judul-bagian"><h2>' + esc((g0.jenis === 'BOD' ? 'BOD' : g0.jenis === 'Lunch Networking' ? 'Lunch Networking' : (g0.acara || 'Event')) + ' · ' + tglPendek(g0.tanggal) + ' ' + g0.jam_mulai) + '</h2><span class="kecil">' + l.length + ' visitor' + (l.length > 1 ? 's' : '') + (milikku ? ' · ' + milikku + ' mine' : '') + '</span></div>' +
         '<section class="kartu"><ul class="daftar">' + l.map(baris).join('') + '</ul></section>';
     }).join('') || '<div class="judul-bagian"><h2>Visitors</h2><span class="kecil">0</span></div><section class="kartu"><p class="kosong-isi">No visitors registered yet. Guests show up here as soon as they sign up through a member link.</p></section>';
     w.innerHTML = '<p class="kecil" style="margin:0 2px 12px">' + ((tm.acara_ronde || []).length ? 'This round, Thursday to Wednesday. Visitors with their classification, phone numbers are not shown.' : 'No Wednesday meetings this round yet. See Next event to get ready.') + '</p>' +
@@ -1735,7 +1755,7 @@
     var berikut = acaraUndang(ACARA_BAGI).slice(0, 2);
     var kartu = berikut.map(function (e) {
       var teks = pesanUndanganAcara(e, linkAcara(e));
-      return '<div class="judul-bagian"><h2>' + esc((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ' · ' + tglPendek(e.tanggal)) + '</h2>' + (isLT() ? '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button>' : '') + '</div>' +
+      return '<div class="judul-bagian"><h2>' + esc(namaAcara(e) + ' · ' + tglPendek(e.tanggal)) + '</h2>' + (isLT() ? '<button class="tombol kecil kedua" data-acara="' + esc(e.id_event) + '">Edit</button>' : '') + '</div>' +
         '<section class="kartu">' + rinciAcara(e) + kartuPoster(e.poster) +
         '<p class="kecil" style="margin:12px 0 6px"><b>Invitation to forward</b> (with my registration link)</p>' +
         '<div class="pesan-pratinjau">' + esc(teks).replace(/\n/g, '<br>') + '</div>' +
@@ -1804,11 +1824,11 @@
       blok('4. Short form', 'Ask for their short data before the coffee session.', pesanDataSingkat(skripBahasa, nama)));
     html += langkah(++no, 'Invite to BOD or Lunch Networking', 'Forward under the poster, with my registration link',
       acara.length ? acara.map(function (e) {
-        return blok((e.jenis === 'BOD' ? 'BOD' : 'Lunch Networking') + ', ' + tglPendek(e.tanggal), 'Guests who register through this link appear under my name.', pesanUndanganAcara(e, linkAcara(e)), id ? 'This invitation is in English.' : '');
+        return blok(namaAcara(e) + ', ' + tglPendek(e.tanggal), 'Guests who register through this link appear under my name.', pesanUndanganAcara(e, linkAcara(e)), id ? 'This invitation is in English.' : '');
       }).join('') : '<p class="kosong-isi">No upcoming Wednesday event yet. It appears here once the launch team adds it.</p>');
     if (isLT()) {
       var e0 = acara[0];
-      html += langkah(++no, 'Day-before reminder', 'Launch team: confirm registered guests, with Zoom details',
+      html += langkah(++no, 'Day-before reminder', 'Launch team: confirm registered guests, with the Zoom link or the venue',
         e0 ? blok('Confirm attendance', 'Send the day before. In the app: Team, Check-in, Confirm on the guest.', pesanKonfirmasi({ nama: nama, pengundang_lengkap: id ? '[pengundang]' : '[inviter]' }, e0), id ? '' : 'Available in Bahasa Indonesia only.')
            : '<p class="kosong-isi">Appears once there is an upcoming Wednesday event.</p>');
     }
@@ -2313,7 +2333,7 @@
   function lembarGantiAcara(u, acara, segarkan) {
     var opsi = acara.filter(function (e) { return e.id_event !== u.id_event_undangan; });
     bukaLembar('<h2>Change the event</h2><p class="kecil" style="margin:4px 0 12px">Pick another Wednesday event for ' + esc(u.nama.split(/\s+/)[0]) + '. Only possible until the guest signs up on the Form.</p>' +
-      (opsi.length ? '<label class="isian"><span>Event</span><select id="g-acara">' + opsi.map(function (e) { return '<option value="' + esc(e.id_event) + '">' + esc(tglHari(e.tanggal) + ' · ' + (e.jenis === 'BOD' ? 'BOD' : 'Lunch') + ' ' + e.jam_mulai) + '</option>'; }).join('') + '</select></label>' +
+      (opsi.length ? '<label class="isian"><span>Event</span><select id="g-acara">' + opsi.map(function (e) { return '<option value="' + esc(e.id_event) + '">' + esc(tglHari(e.tanggal) + ' · ' + namaAcaraPendek(e) + ' ' + e.jam_mulai) + '</option>'; }).join('') + '</select></label>' +
         '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" id="g-simpan" type="button">Change event</button>' : '<p class="kosong-isi">No other Wednesday event is open yet.</p>'),
       function (el) {
         var b = el.querySelector('#g-simpan');
@@ -2364,17 +2384,19 @@
       if (A.zoom_bod_kode) zoom += '\nPasscode: ' + A.zoom_bod_kode;
     }
     var chapter = 'BNI ' + (A.nama_chapter || 'Optima');
+    // Onsite: nama tempat dan tautan peta bila diisi, tanpa Zoom. Online: link Zoom seperti sebelumnya.
+    var peta = !online && e.tautan_lokasi ? '\n' + e.tautan_lokasi : '';
     return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\n' +
       (o.pengundang_lengkap ? 'Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '* untuk acara *' + judul + '*.' : 'Anda diundang untuk acara *' + judul + '*.') + '\n\n' +
       (online ? 'Berikut adalah link Zoom untuk mengikuti acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':' : 'Berikut adalah detail acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':') + '\n\n' +
-      'Tanggal *' + tglIDPenuh(e.tanggal) + '*\nPukul *' + jam + '* WIB ' + (online ? 'via ' + (e.lokasi || 'Zoom') : 'di ' + (e.lokasi || 'lokasi yang akan dikabari')) + '\n\n' +
+      'Tanggal *' + tglIDPenuh(e.tanggal) + '*\nPukul *' + jam + '* WIB ' + (online ? 'via ' + (e.lokasi || 'Zoom') : 'di ' + (e.lokasi || 'lokasi yang akan dikabari') + peta) + '\n\n' +
       'Mohon datang tepat waktu supaya Anda bisa mendapatkan experience networking optimal, dalam acara networking antar founders, serta sesi sharing tentang bisnis Anda, bersama member kami dan visitor lainnya.\n\n' +
       'Sampai ketemu ' + rel + ' Bapak/Ibu ' + depan + ' 🙏🏻' + zoom + '\n\nSalam Hangat,\n\n' + P.nama + '\n' +
       (P.usaha ? 'CEO ' + P.usaha + ',\n' : '') + (isLDC() ? 'Director Consultant' : 'Launch Team') + ' ' + chapter + '.';
   }
   function lembarKonfirmasi(o, e, tandai) {
     var A = S.atur, kurang = e.mode === 'Online' && !A.tautan_zoom_bod;
-    bukaLembar('<h2>Confirm ' + esc(o.nama.split(/\s+/)[0]) + '</h2><p class="kecil" style="margin:4px 0 12px">Send this the day before, with the Zoom details. You can edit the text first.</p>' +
+    bukaLembar('<h2>Confirm ' + esc(o.nama.split(/\s+/)[0]) + '</h2><p class="kecil" style="margin:4px 0 12px">' + (e.mode === 'Online' ? 'Send this the day before, with the Zoom details. You can edit the text first.' : 'Send this the day before, with the time, venue and map link. You can edit the text first.') + '</p>' +
       (kurang ? '<p class="pesan-salah">The Wednesday Zoom link is not set yet.' + (isLDC() ? ' Add it in More, Settings.' : ' Ask Coach Dedy to add it in Settings.') + '</p>' : '') +
       '<textarea id="k-pesan" class="pesan-undangan" rows="14"></textarea>' +
       '<div class="baris-tombol" style="margin-top:10px"><button class="tombol" id="k-wa" type="button">Open WhatsApp</button><button class="tombol kedua" id="k-salin" type="button">Copy message</button></div>',
@@ -2443,9 +2465,10 @@
       '<label class="isian"><span>End</span><input name="jam_selesai" type="time" value="' + esc(e.jam_selesai) + '"></label></div>' +
       '<label class="isian"><span>Format</span><select name="mode"><option' + (e.mode !== 'Online' ? ' selected' : '') + '>Onsite</option><option' + (e.mode === 'Online' ? ' selected' : '') + '>Online</option></select></label>' +
       '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" value="' + esc(e.lokasi) + '" placeholder="Venue name or Zoom"></label></div>' +
-      (e.jenis === 'BOD' || e.jenis === 'Lunch Networking' ? '<p class="kecil" style="margin:6px 0 8px">Used in the invitation text members send. Leave a field empty to skip it.</p>' +
+      (e.jenis === 'BOD' || e.jenis === 'Lunch Networking' || e.jenis === 'Other' ? '<p class="kecil" style="margin:6px 0 8px">Used in the invitation text members send. Leave a field empty to skip it.</p>' +
         '<label class="isian"><span>Opening sentences' + (e.jenis === 'BOD' ? ' (above the topic)' : ' (replaces the default intro)') + '</span><textarea name="pembuka" rows="4" maxlength="700" placeholder="' + esc(e.jenis === 'BOD' ? PEMBUKA_BOD : 'Default intro is used when empty') + '">' + esc(e.pembuka) + '</textarea></label>' +
         (e.jenis === 'BOD' ? '<label class="isian"><span>Topic title</span><input name="judul_topik" maxlength="120" value="' + esc(e.judul_topik) + '" placeholder="The Speed of Trust in Challenging Times"></label>' : '') : '') +
+      (e.jenis === 'Other' ? '<label class="saklar"><input type="checkbox" name="buka_tamu"' + (e.buka_tamu ? ' checked' : '') + '><span>Open for guest registration<br><span class="kecil">Shows on the sign-up page and can be chosen when members invite. Coffee session and Core Group Training are never opened.</span></span></label>' : '') +
       '<label class="isian"><span>Speakers (one per line, with title)</span><textarea name="pembicara" rows="2" maxlength="240" placeholder="Grace Hakim, National Director BNI Indonesia">' + esc(e.pembicara) + '</textarea></label>' +
       '<label class="isian"><span>Fee (leave empty if free)</span><input name="biaya" maxlength="120" value="' + esc(e.biaya) + '" placeholder="Rp 175.000 for members and visitors (snack and beverages)"></label>' +
       '<label class="isian"><span>Map link (optional)</span><input name="tautan_lokasi" type="url" placeholder="https://maps.app.goo.gl/..." value="' + esc(e.tautan_lokasi) + '"></label>' +
@@ -2460,6 +2483,7 @@
           if (f.poster.value.trim() !== (e.poster || '')) data.poster = f.poster.value.trim();
           if (f.pembuka) data.pembuka = f.pembuka.value;
           if (f.judul_topik) data.judul_topik = f.judul_topik.value;
+          if (f.buka_tamu) data.buka_tamu = f.buka_tamu.checked;
           if (ldc) { data.tanggal = f.tanggal.value; data.jam_mulai = f.jam_mulai.value; data.jam_selesai = f.jam_selesai.value; data.mode = f.mode.value; data.lokasi = f.lokasi.value; }
           var r = await api('ubahAcara', data);
           if (!r.ok) { sl.textContent = r.pesan; sl.hidden = false; return; }
@@ -2507,6 +2531,7 @@
       '<div class="dua-kolom"><label class="isian"><span>Start</span><input name="jam_mulai" type="time" required></label><label class="isian"><span>End</span><input name="jam_selesai" type="time"></label></div>' +
       '<label class="isian"><span>Format</span><select name="mode"><option>Onsite</option><option>Online</option></select></label>' +
       '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" placeholder="Venue name or Zoom"></label>' +
+      '<label class="saklar" id="l-buka" hidden><input type="checkbox" name="buka_tamu"><span>Open for guest registration<br><span class="kecil">Shows on the sign-up page and can be chosen when members invite.</span></span></label>' +
       '<label class="isian"><span>Repeat every week for</span><select name="ulang"><option value="1">Just this date</option><option value="4">4 weeks</option><option value="8">8 weeks</option><option value="12">12 weeks</option></select></label>' +
       '<p class="pesan-salah" id="salah" hidden></p><button class="tombol" type="submit">Add</button></form>',
       function (el) {
@@ -2515,6 +2540,8 @@
           var p = PRESET[jenis];
           f.jam_mulai.value = p[0]; f.jam_selesai.value = p[1]; f.mode.value = p[2]; f.lokasi.value = p[3];
           el.querySelector('#l-nama').hidden = jenis !== 'Other';
+          el.querySelector('#l-buka').hidden = jenis !== 'Other';
+          if (jenis !== 'Other') f.buka_tamu.checked = false;
           f.nama_acara.required = jenis === 'Other';
         }
         isiPreset();
@@ -2524,7 +2551,7 @@
         f.onsubmit = async function (e) {
           e.preventDefault();
           var sl = el.querySelector('#salah');
-          var r = await api('tambahAcara', { jenis: jenis, nama_acara: f.nama_acara.value, tanggal: f.tanggal.value, jam_mulai: f.jam_mulai.value, jam_selesai: f.jam_selesai.value, mode: f.mode.value, lokasi: f.lokasi.value, ulang: f.ulang.value });
+          var r = await api('tambahAcara', { jenis: jenis, nama_acara: f.nama_acara.value, tanggal: f.tanggal.value, jam_mulai: f.jam_mulai.value, jam_selesai: f.jam_selesai.value, mode: f.mode.value, lokasi: f.lokasi.value, ulang: f.ulang.value, buka_tamu: jenis === 'Other' ? f.buka_tamu.checked : false });
           if (!r.ok) { sl.textContent = r.pesan; sl.hidden = false; return; }
           tutupLembar();
           toast(r.dibuat + ' event' + (r.dibuat === 1 ? '' : 's') + ' added' + (r.dilewati ? ', ' + r.dilewati + ' already existed' : '') + '.', r.dibuat > 0);

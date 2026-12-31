@@ -336,7 +336,7 @@ var Inti = (function () {
       return {
         id_event: teks(e.id_event), tanggal: isoTanggal(tgl(e.tanggal)), jam_mulai: jamEv(e.jam_mulai), jam_selesai: jamEv(e.jam_selesai),
         nama_acara: teks(e.nama_acara), jenis: teks(e.jenis), mode: teks(e.mode), lokasi: teks(e.lokasi),
-        pembicara: teks(e.pembicara), poster: teks(e.poster), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)]
+        pembicara: teks(e.pembicara), poster: teks(e.poster), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)], buka_tamu: benar(e.buka_tamu)
       };
     }).sort(function (a, b) { return (a.tanggal + a.jam_mulai) < (b.tanggal + b.jam_mulai) ? -1 : 1; });
   }
@@ -724,18 +724,37 @@ var Inti = (function () {
     var t = tgl(e.tanggal);
     return t ? new Date(isoTanggal(t) + 'T' + (jamEv(e.jam_mulai) || '00:00') + ':00+07:00') : null;
   }
+  /* Coffee session, Core Group Training, dan ESM tidak pernah dibuka untuk tamu walau jenisnya Other. */
+  function acaraTerlarangTamu(e) { return /^(coffee[\s_-]*session|core[\s_-]*group|esm)\b/i.test(teks(e.nama_acara)); }
+  /* Acara yang boleh dibuka untuk pendaftaran tamu: BOD dan Lunch Networking selalu boleh;
+     acara custom (jenis Other) hanya bila dicentang "Open for guest registration" (kolom Events.buka_tamu). */
+  function bukaTamu(e) {
+    var j = teks(e.jenis);
+    if (JENIS_FORM.indexOf(j) >= 0) return true;
+    if (j !== 'Other') return false;
+    if (acaraTerlarangTamu(e)) return false;
+    return benar(e.buka_tamu);
+  }
   /* Acara yang boleh tampil di pilihan Form saat ini: acara terdekat yang belum mulai, dan acara lain dalam 6 hari sesudahnya.
-     Jadi pada hari biasa hanya terlihat BOD pagi dan Lunch Networking siang Rabu berikutnya. Hasil: {id_event: true}. */
+     Jadi pada hari biasa hanya terlihat BOD pagi dan Lunch Networking siang Rabu berikutnya.
+     Acara custom yang dibuka untuk tamu (jenis Other, buka_tamu TRUE) tampil selama belum mulai, tidak menunggu jendela 6 hari.
+     Hasil: {id_event: true}. */
   function jendelaForm(events, sekarang) {
-    var kand = [];
+    var kand = [], buka = {};
     events.forEach(function (e) {
-      if (JENIS_FORM.indexOf(teks(e.jenis)) < 0 || teks(e.status) === 'Batal') return;
+      if (teks(e.status) === 'Batal') return;
       var m = mulaiAcara(e);
-      if (m && m.getTime() > sekarang.getTime()) kand.push({ id: teks(e.id_event), hari: isoTanggal(tgl(e.tanggal)), t: tgl(e.tanggal) });
+      if (!m || m.getTime() <= sekarang.getTime()) return;
+      if (teks(e.jenis) === 'Other') {
+        if (bukaTamu(e)) buka[teks(e.id_event)] = true;
+        return;
+      }
+      if (JENIS_FORM.indexOf(teks(e.jenis)) < 0) return;
+      kand.push({ id: teks(e.id_event), hari: isoTanggal(tgl(e.tanggal)), t: tgl(e.tanggal) });
     });
-    if (!kand.length) return {};
+    if (!kand.length) return buka;
     kand.sort(function (a, b) { return a.hari < b.hari ? -1 : a.hari > b.hari ? 1 : 0; });
-    var batas = isoTanggal(new Date(kand[0].t.getTime() + 6 * HARI)), buka = {};
+    var batas = isoTanggal(new Date(kand[0].t.getTime() + 6 * HARI));
     kand.forEach(function (c) { if (c.hari <= batas) buka[c.id] = true; });
     return buka;
   }
@@ -885,7 +904,7 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2026-12-21.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var VERSI_KODE = '2026-12-31.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
   var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {
@@ -1200,7 +1219,7 @@ var Inti = (function () {
         versi: VERSI_KODE,
         chapter: teks(k.pengaturan().nama_chapter) || 'Optima',
         pengundang: peng ? teks(peng.nama) : '',
-        acara: acaraBerikut(k).filter(function (e) { return e.di_form && JENIS_FORM.indexOf(e.jenis) >= 0; }).map(function (e) {
+        acara: acaraBerikut(k).filter(function (e) { return e.di_form && bukaTamu(e); }).map(function (e) {
           return { id_event: e.id_event, tanggal: e.tanggal, jam_mulai: e.jam_mulai, jam_selesai: e.jam_selesai, nama_acara: e.nama_acara, jenis: e.jenis, mode: e.mode, lokasi: e.lokasi, pembuka: e.pembuka, judul_topik: e.judul_topik, pembicara: e.pembicara, biaya: e.biaya, tautan_lokasi: e.tautan_lokasi, poster: e.poster };
         })
       };
@@ -1233,7 +1252,7 @@ var Inti = (function () {
       batasi(k, 'daftar_semua', 400, 3600);
       var peng = teks(b.m) ? orangDariKodeAjak(k, b.m) : null;
       if (peng) batasi(k, 'daftar_ajak_' + teks(peng.id_orang), 80, 3600);
-      var ev = acaraBerikut(k).filter(function (e) { return e.id_event === teks(b.id_event) && e.di_form; })[0];
+      var ev = acaraBerikut(k).filter(function (e) { return e.id_event === teks(b.id_event) && e.di_form && bukaTamu(e); })[0];
       if (!ev) gagal('Acara ini belum atau sudah tidak dibuka untuk pendaftaran. Silakan pilih acara lain.');
       var o = k.tab('Master').filter(function (r) { return teks(r.whatsapp_norm) === wa; })[0];
       if (o && (teks(o.tahap) === 'Anggota' || timPendiri(o))) gagal('Nomor ini sudah terdaftar sebagai anggota atau tim kami. Silakan hubungi pengundang Anda.');
@@ -1409,7 +1428,7 @@ var Inti = (function () {
           orang.push({ id_orang: teks(r.id_orang), nama: namaTampil(r), peran: kat === 'LDC' ? 'LDC' : kat === 'LT' ? 'LT' : 'Anggota', pengundang: '', hadir: !!hadir[teks(r.id_orang)] });
         }
       });
-      return { acara: { id_event: idEv, nama_acara: teks(ev.nama_acara), jenis: teks(ev.jenis), mode: teks(ev.mode), lokasi: teks(ev.lokasi), jam_mulai: jamEv(ev.jam_mulai), jam_selesai: jamEv(ev.jam_selesai), tanggal: tgl(ev.tanggal) ? isoTanggal(tgl(ev.tanggal)) : '' }, orang: orang };
+      return { acara: { id_event: idEv, nama_acara: teks(ev.nama_acara), jenis: teks(ev.jenis), mode: teks(ev.mode), lokasi: teks(ev.lokasi), tautan_lokasi: teks(ev.tautan_lokasi), jam_mulai: jamEv(ev.jam_mulai), jam_selesai: jamEv(ev.jam_selesai), tanggal: tgl(ev.tanggal) ? isoTanggal(tgl(ev.tanggal)) : '' }, orang: orang };
     },
 
     checkin: function (k, b) {
@@ -2140,10 +2159,12 @@ var Inti = (function () {
         if (['Terbuka', 'Batal'].indexOf(teks(b.status)) < 0) gagal('Unknown status.');
         ubah.status = teks(b.status);
       }
+      // Centang "Open for guest registration": hanya untuk acara custom (jenis Other); Coffee session, Core Group, ESM tetap ditolak.
+      if (b.buka_tamu !== undefined) ubah.buka_tamu = (teks(e.jenis) === 'Other' && benar(b.buka_tamu) && !acaraTerlarangTamu(e)) ? 'TRUE' : 'FALSE';
       k.ubah('Events', e, ubah);
       if (ubah.tanggal && teks(e.jenis) === 'ESM' && teks(e.status) !== 'Batal') aturPengaturan(k, 'tanggal_esm', ubah.tanggal);
       k.log('ubahAcara', teks(e.id_event) + ': ' + Object.keys(ubah).join(', '));
-      return { pembicara: teks(e.pembicara), poster: teks(e.poster), status: teks(e.status), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi) };
+      return { pembicara: teks(e.pembicara), poster: teks(e.poster), status: teks(e.status), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), buka_tamu: teks(e.buka_tamu) };
     },
 
     /* LDC menggeser semua acara yang belum lewat (mulai dari tanggal tertentu) sekian hari maju atau mundur, misalnya saat ESM berubah.
@@ -2196,6 +2217,7 @@ var Inti = (function () {
       var mode = teks(b.mode) === 'Online' ? 'Online' : 'Onsite';
       var lokasi = teks(b.lokasi).slice(0, 120);
       var kap = parseInt(b.kapasitas, 10);
+      var bukaTamuBaru = jenis === 'Other' && benar(b.buka_tamu) && !acaraTerlarangTamu({ nama_acara: nama });
       var tambahan = isiAcara(b, {});
       var ulang = Math.min(Math.max(parseInt(b.ulang, 10) || 1, 1), 12);
       var ada = {};
@@ -2204,7 +2226,7 @@ var Inti = (function () {
       for (var i = 0; i < ulang; i++) {
         var hari = isoTanggal(new Date(awal.getTime() + 7 * i * HARI));
         if (ada[jenis + '|' + hari + '|' + mulai]) { dilewati++; continue; }
-        var ev = { id_event: idBaru(k.tab('Events'), 'id_event', 'E', 4), tanggal: hari, jam_mulai: mulai, jam_selesai: selesai, nama_acara: nama, jenis: jenis, mode: mode, lokasi: lokasi, kapasitas: isNaN(kap) ? '' : kap, status: 'Terbuka', tampil_di_form: JENIS_FORM.indexOf(jenis) >= 0 ? 'TRUE' : 'FALSE', pembicara: '', poster: '' };
+        var ev = { id_event: idBaru(k.tab('Events'), 'id_event', 'E', 4), tanggal: hari, jam_mulai: mulai, jam_selesai: selesai, nama_acara: nama, jenis: jenis, mode: mode, lokasi: lokasi, kapasitas: isNaN(kap) ? '' : kap, status: 'Terbuka', tampil_di_form: (JENIS_FORM.indexOf(jenis) >= 0 || bukaTamuBaru) ? 'TRUE' : 'FALSE', buka_tamu: bukaTamuBaru ? 'TRUE' : 'FALSE', pembicara: '', poster: '' };
         Object.keys(tambahan).forEach(function (f) { ev[f] = tambahan[f]; });
         k.tambah('Events', ev);
         dibuat.push(ev.id_event);
@@ -2546,6 +2568,7 @@ var Inti = (function () {
     tampilanSheet: tampilanSheet,
     jendelaForm: jendelaForm,
     JENIS_FORM: JENIS_FORM,
+    bukaTamu: bukaTamu,
     normWa: normWa,
     nomorRonde: nomorRonde,
     batasRonde: batasRonde,

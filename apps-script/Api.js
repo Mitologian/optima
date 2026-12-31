@@ -74,7 +74,8 @@ function api_segarkanTampilanTunda_() {
   }
 }
 
-/* Pilihan acara di Form hanya memuat acara terdekat (BOD pagi dan Lunch Networking siang Rabu berikutnya), bukan seluruh jadwal.
+/* Pilihan acara di Form hanya memuat acara terdekat (BOD pagi dan Lunch Networking siang Rabu berikutnya), ditambah acara
+   custom jenis Other yang dibuka untuk tamu (kolom Events.buka_tamu).
    Fungsi ini mengatur kolom Events.tampil_di_form menurut jam sekarang. Dipanggil tiap 5 menit dan setelah jadwal berubah.
    Mengembalikan true bila ada baris yang berubah. Acara jenis lain disembunyikan dari Form. */
 function api_segarkanJendelaForm_() {
@@ -83,8 +84,8 @@ function api_segarkanJendelaForm_() {
   var buka = Inti.jendelaForm(ev, new Date());
   var berubah = false;
   ev.forEach(function (e) {
-    // Acara yang bukan BOD, Lunch Networking, atau ESM tidak pernah tampil di Form.
-    var mau = Inti.JENIS_FORM.indexOf(String(e.jenis).trim()) >= 0 && !!buka[String(e.id_event).trim()];
+    // Hanya acara yang boleh dibuka untuk tamu (BOD, Lunch Networking, atau Other dengan buka_tamu TRUE) yang bisa tampil.
+    var mau = Inti.bukaTamu(e) && !!buka[String(e.id_event).trim()];
     var kini = e.tampil_di_form === true || String(e.tampil_di_form).toUpperCase() === 'TRUE';
     if (mau !== kini) { db.ubah('Events', e, { tampil_di_form: mau ? 'TRUE' : 'FALSE' }); berubah = true; }
   });
@@ -100,7 +101,7 @@ var TAB_BARU_ = {
   Pengumuman: ['id_pengumuman', 'tanggal_tayang', 'tanggal_berakhir', 'judul', 'isi', 'poster', 'dibuat_oleh', 'status']
 };
 var KOLOM_BARU_ = {
-  Events: ['pembicara', 'poster', 'pembuka', 'judul_topik', 'biaya', 'tautan_lokasi'],
+  Events: ['pembicara', 'poster', 'pembuka', 'judul_topik', 'biaya', 'tautan_lokasi', 'buka_tamu'],
   Master: ['driver', 'tim', 'kode_ajak', 'sponsor_rencana'],
   Undangan: ['konfirmasi_oleh', 'konfirmasi_waktu', 'konfirmasi_acara']
 };

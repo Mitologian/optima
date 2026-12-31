@@ -3223,6 +3223,7 @@
   /* ---------- TUR: perkenalan singkat saat pertama login, satu kali per orang per perangkat (optima_tur).
      Kartu pertamanya pilihan bahasa (kecuali diulang lewat "App tour").
      Berjalan di atas layar aslinya: pindah layar, menyorot satu elemen, satu kartu teks pendek. Tidak menulis data apa pun.
+     Menu bawah tetap terang selama tur: ikon halaman yang dijelaskan menyala, dan saat pindah halaman sorotan singgah dulu di ikonnya (TUR_SINGGAH).
      Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat "App tour" di bawah Home.
      Bila tombol atau menu berubah, sesuaikan langkahTur(). Langkah: [hash, selector, judul, isi]. ---------- */
   function langkahTur() {
@@ -3245,7 +3246,7 @@
     L.push(['misi', '#b-tur', 'Ready to go', 'To see this again, tap App tour at the bottom of Home. Change the language with ID or EN at the top.']);
     return L;
   }
-  var tur = null, turPindah = false;
+  var tur = null, turPindah = false, TUR_SINGGAH = 1100;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
   function turSudah() { return turData()[S.profil.id_orang] >= 2; }
   function mulaiTur(pilihBahasa) {
@@ -3257,6 +3258,7 @@
     el.innerHTML = '<div class="tur-sorot"></div><div class="tur-kartu" role="dialog" aria-modal="true" aria-labelledby="tur-judul" aria-describedby="tur-isi"></div>';
     document.body.appendChild(el);
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('tur-jalan');
     $app.inert = true;
     tur = { el: el, sorot: el.firstChild, kartu: el.lastChild, langkah: langkahTur(), pilihBahasa: pilihBahasa, i: 0, hash: '', sasaran: null, jam: setInterval(letakTur, 150) };
     el.firstChild.onclick = function () { geserTur(1); };
@@ -3270,7 +3272,9 @@
   /* selesai: benar bila tur tuntas atau dilewati. Pindah layar atau keluar di tengah jalan tidak dihitung. */
   function tutupTur(selesai) {
     if (!tur) return;
-    clearInterval(tur.jam);
+    clearInterval(tur.jam); clearTimeout(tur.singgah);
+    document.body.classList.remove('tur-jalan');
+    $app.querySelectorAll('.tur-ikon').forEach(function (a) { a.classList.remove('tur-ikon', 'singgah'); });
     tur.el.remove();
     tur = null;
     $app.inert = false;
@@ -3281,19 +3285,31 @@
     history.replaceState(null, '', '#misi');
     rute();
   }
+  function bukaTur(hash) {
+    if (tur.hash === hash) return;
+    tur.hash = hash;
+    history.replaceState(null, '', '#' + hash);
+    turPindah = true;
+    try { rute(); } finally { turPindah = false; }
+    document.body.style.overflow = 'hidden';
+  }
+  /* Tanda halaman di atas kartu: ikon dan nama menunya, ditambah tab di dalamnya bila ada. */
+  function tandaHalaman(hash) {
+    var h = hash.split('-'), m = menu().filter(function (y) { return y.id === h[0]; })[0];
+    var tab = { next: 'Next event', calon: 'Interviews', rabu: 'Check-in', lainnya: 'More' }[h[1]];
+    return '<span class="tur-hal">' + IK[m.id] + '<span>' + m.label + '</span>' + (tab ? '<i>&#8250;</i><span>' + tab + '</span>' : '') + '</span>';
+  }
   function tampilTur() {
     var x = tur.langkah[tur.i], awal = tur.i === 0, akhir = tur.i === tur.langkah.length - 1;
-    tur.sasaran = null;
-    if (tur.hash !== x[0]) {
-      tur.hash = x[0];
-      history.replaceState(null, '', '#' + x[0]);
-      turPindah = true;
-      try { rute(); } finally { turPindah = false; }
-      document.body.style.overflow = 'hidden';
-    }
+    var hal = x[0].split('-')[0], pindah = tur.hal && tur.hal !== hal;
+    clearTimeout(tur.singgah); tur.singgah = 0;
+    tur.sasaran = null; tur.hal = hal;
+    if (pindah) tur.singgah = setTimeout(function () { tur.singgah = 0; bukaTur(x[0]); letakTur(); }, TUR_SINGGAH);
+    else bukaTur(x[0]);
     if (awal && tur.pilihBahasa) { kartuBahasa(); return; }
-    tur.kartu.innerHTML = '<h2 id="tur-judul">' + esc(x[2]) + '</h2><p id="tur-isi">' + esc(x[3]) + '</p>' +
-      '<div class="tur-bawah"><span class="kecil redup">' + (tur.i + 1) + '/' + tur.langkah.length + '</span>' +
+    tur.kartu.innerHTML = '<div class="tur-atas">' + (awal ? '<span></span>' : tandaHalaman(x[0])) + '<span class="kecil redup">' + (tur.i + 1) + '/' + tur.langkah.length + '</span></div>' +
+      '<h2 id="tur-judul">' + esc(x[2]) + '</h2><p id="tur-isi">' + esc(x[3]) + '</p>' +
+      '<div class="tur-bawah">' +
       (akhir ? '' : '<button type="button" class="tombol teks" data-tur="lewat">Skip</button>') +
       (awal ? '' : '<button type="button" class="tombol kecil kedua" data-tur="kembali">Back</button>') +
       '<button type="button" class="tombol kecil" data-tur="lanjut">' + (awal ? 'Start' : akhir ? 'Done' : 'Next') + '</button></div>';
@@ -3319,8 +3335,10 @@
     if (!tur) return;
     var sel = tur.langkah[tur.i][1], tinggi = window.innerHeight, tk = tur.kartu.offsetHeight, gaya = tur.sorot.style;
     tur.el.classList.toggle('tengah', !sel);
+    var ikon = $app.querySelector('.nav a[href="#' + tur.hal + '"]');
+    $app.querySelectorAll('.nav a').forEach(function (a) { a.classList.toggle('tur-ikon', a === ikon && !!sel); a.classList.toggle('singgah', a === ikon && !!tur.singgah); });
     if (!sel) { tur.kartu.style.top = Math.round((tinggi - tk) / 2) + 'px'; return; }
-    var isiLayar = $app.querySelector(sel), t = isiLayar || $app.querySelector('.nav [aria-current="page"]');
+    var isiLayar = tur.singgah ? null : $app.querySelector(sel), t = isiLayar || ikon;
     if (!t) return;
     var atas = $app.querySelector('.kepala').offsetHeight + 12;
     if (t !== tur.sasaran) {
@@ -3328,10 +3346,12 @@
       if (isiLayar) window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - atas - 6));
     }
     var k = t.getBoundingClientRect(), diBawah = k.top < tinggi / 2;
-    var y1 = k.top - 6, y2 = k.bottom + 6;
-    if (diBawah) y2 = Math.min(y2, tinggi - tk - 28); // elemen tinggi: sorot bagian atasnya, sisakan tempat untuk kartu
-    gaya.top = y1 + 'px'; gaya.left = (k.left - 6) + 'px'; gaya.width = (k.width + 12) + 'px'; gaya.height = Math.max(24, y2 - y1) + 'px';
-    tur.kartu.style.top = Math.round(diBawah ? y2 + 12 : Math.max(12, y1 - tk - 12)) + 'px';
+    var tepi = isiLayar ? 6 : -4; // di ikon menu, cincin digambar oleh menunya sendiri
+    var y1 = k.top - tepi, y2 = k.bottom + tepi;
+    var batas = $app.querySelector('.nav').getBoundingClientRect().top; // kartu tidak menutupi menu
+    if (diBawah) y2 = Math.min(y2, batas - tk - 22); // elemen tinggi: sorot bagian atasnya, sisakan tempat untuk kartu
+    gaya.top = y1 + 'px'; gaya.left = (k.left - tepi) + 'px'; gaya.width = (k.width + 2 * tepi) + 'px'; gaya.height = Math.max(24, y2 - y1) + 'px';
+    tur.kartu.style.top = Math.round(diBawah ? y2 + 12 : Math.max(12, Math.min(y1, batas) - tk - 12)) + 'px';
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tur) tutupTur(true); });
 

@@ -572,7 +572,17 @@ li.tonggak .utama b { color: var(--merah); }
 .tur-kartu h2 { font-size: 19px; }
 .tur-kartu p { margin: 6px 0 14px; color: var(--tinta-2); }
 .tur-bawah { display: flex; align-items: center; gap: 8px; }
-.tur-bawah > span { margin-right: auto; }
+.tur-bawah > [data-tur="lewat"] { margin-right: auto; padding-left: 0; }
+.tur-bawah > .kecil:first-child, .tur-bawah > .kedua:first-child { margin-left: auto; }
+.tur-atas { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.tur-hal { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border-radius: 99px; background: var(--merah-muda); color: var(--merah); font-size: 12px; font-weight: 700; }
+.tur-hal svg { width: 15px; height: 15px; }
+.tur-hal i { font-style: normal; opacity: .6; }
+.tur-jalan .nav { z-index: 41; }
+.tur-jalan .nav a:not(.tur-ikon) { opacity: .7; background: none; color: var(--nav-teks); }
+.nav a.tur-ikon { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--merah); }
+.nav a.tur-ikon.singgah { background: var(--merah); color: #fff; animation: ketuk-ikon .55s ease-in-out 2; }
+@keyframes ketuk-ikon { 50% { transform: translateY(-5px) scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 9px rgba(200, 16, 46, .35); } }
 
 /* ---------- pilihan bahasa ---------- */
 .ganti-bahasa { display: inline-flex; flex: none; padding: 2px; border-radius: 99px; background: var(--kertas-2); border: 1px solid var(--garis); font-size: 11px; font-weight: 700; color: var(--abu); }

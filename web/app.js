@@ -370,6 +370,7 @@
   }
 
   function keluar() {
+    tutupTur(false);
     simpan('optima_kode', null); bersihkanLokal();
     S.kode = ''; S.profil = null; S.atur = null; S.aktif = null; kosongkanSimpanan();
     Api.setKode('');
@@ -428,6 +429,7 @@
 
   /* ---------- rute ---------- */
   function rute() {
+    if (tur && !turPindah) tutupTur(false);
     if (!S.profil) return;
     var h = (location.hash || '#misi').slice(1).split('-');
     var ada = menu().map(function (x) { return x.id; }).concat(['skrip']);
@@ -438,6 +440,7 @@
     var fn = ({ misi: layarMisi, kursi: layarKursi, undang: layarUndang, minggu: layarMinggu, papan: layarPapan, tim: layarTim, skrip: layarSkrip })[layar];
     S.aktif = { fn: fn, isi: isi, sub: h[1] };
     fn(isi, h[1]);
+    if (!tur && !turSudah()) setTimeout(function () { if (S.profil && !tur && !turSudah() && $lembar.hidden) mulaiTur(); }, 500);
   }
   window.addEventListener('hashchange', rute);
 
@@ -684,8 +687,10 @@
       b.kabar.length ? '<ul class="kabar">' + b.kabar.map(function (k) {
         return '<li class="k-' + esc(k.jenis) + '"><span class="titik"></span><div>' + esc(k.teks) + '<time>' + esc(lalu(k.waktu)) + '</time></div></li>';
       }).join('') + '</ul>' : '<p class="kosong-isi">No news yet. The first good news is coming.</p>', false);
+    html += '<p class="catatan-main" style="text-align:center"><button type="button" class="tautan-tombol" id="b-tur">App tour</button></p>';
 
     isi.innerHTML = html;
+    isi.querySelector('#b-tur').onclick = mulaiTur;
     pasangGrafik(isi);
     var bs = isi.querySelector('#b-sorot');
     if (bs) bs.onclick = function () { tandaiDilihat(sorot); isi.querySelector('.sorotan').remove(); };
@@ -3174,6 +3179,107 @@
         return '<li class="' + (p.menyala ? 'menyala' : '') + '"><span class="lampu"></span><span>' + esc(p.teks) + '</span></li>';
       }).join('') + '</ul><p class="catatan-main">Lights that are on are material for Regroup, not for fixing alone.</p></section>';
   }
+
+  /* ---------- TUR: perkenalan singkat saat pertama login, satu kali per orang per perangkat (optima_tur).
+     Berjalan di atas layar aslinya: pindah layar, menyorot satu elemen, satu kartu teks pendek. Tidak menulis data apa pun.
+     Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat "App tour" di bawah Home.
+     Bila tombol atau menu berubah, sesuaikan langkahTur(). Langkah: [hash, selector, judul, isi]. ---------- */
+  function langkahTur() {
+    var min = S.atur.target_nama_min || 20, maks = S.atur.target_nama_maks || 40;
+    var L = [
+      ['misi', '', 'Welcome, ' + (S.profil.nama_depan || S.profil.nama || ''), 'A one-minute tour: where things are and what to tap.'],
+      ['misi', '.langkah', 'Start with Next step', 'This card always shows the one thing to do now. Tap the red button to go straight there.'],
+      ['undang', '#b-tambah', 'Add a name', 'Tap here and type a name and their business. The goal is ' + min + ' to ' + maks + ' names.'],
+      ['undang', '[data-undang]', 'Invite on WhatsApp', 'Each new name gets an Invite button. Tap it, choose an event, and the message is ready to send.'],
+      ['undang', 'a[href="#skrip"]', 'Not sure what to say?', 'Tap Scripts for ready messages, from the first hello to the coffee session.'],
+      ['minggu-next', '#isi-ev .kartu', 'See the next event', 'Date, speaker, and an invitation with a personal registration link. ' + (isLDC() ? 'Tap Edit to update the details.' : isLT() ? 'Tap Edit to update speaker, topic, and poster.' : 'Copy it or share it on WhatsApp.')],
+      ['kursi', '.baris-kursi', 'Find the empty seats', 'One classification per seat. Red is filled, pink has prospects, dashed is empty. Tap a seat to add a prospect.']
+    ];
+    if (isLT()) L.push(
+      ['tim-calon', '.seg', 'Move prospects forward', 'Follow each prospect from left to right: set the interview, then tap Applied, then Joined.'],
+      ['tim-rabu', '[data-sub="rabu"]', 'Check in on Wednesday', 'Before the event, tap Confirm to send the reminder. On the day, switch on everyone who is present.'],
+      isLDC() ? ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'People and access codes, announcements, insights, launch calendar, and settings.']
+              : ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'Contacts of members and prospects, announcements, and insights.']);
+    else L.push(['papan', '#isi .kartu', 'Follow the Board', 'Team and individual results. This round starts fresh every Thursday.']);
+    L.push(['misi', '#b-tur', 'Ready to go', 'To see this again, tap App tour at the bottom of Home.']);
+    return L;
+  }
+  var tur = null, turPindah = false;
+  function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
+  function turSudah() { return !!turData()[S.profil.id_orang]; }
+  function mulaiTur() {
+    if (tur) return;
+    tutupLembar();
+    var el = document.createElement('div');
+    el.className = 'tur';
+    el.innerHTML = '<div class="tur-sorot"></div><div class="tur-kartu" role="dialog" aria-modal="true" aria-labelledby="tur-judul" aria-describedby="tur-isi"></div>';
+    document.body.appendChild(el);
+    document.body.style.overflow = 'hidden';
+    $app.inert = true;
+    tur = { el: el, sorot: el.firstChild, kartu: el.lastChild, langkah: langkahTur(), i: 0, hash: '', sasaran: null, jam: setInterval(letakTur, 150) };
+    el.firstChild.onclick = function () { geserTur(1); };
+    tampilTur();
+  }
+  function geserTur(n) {
+    if (tur.i + n >= tur.langkah.length) { tutupTur(true); return; }
+    tur.i = Math.max(0, tur.i + n);
+    tampilTur();
+  }
+  /* selesai: benar bila tur tuntas atau dilewati. Pindah layar atau keluar di tengah jalan tidak dihitung. */
+  function tutupTur(selesai) {
+    if (!tur) return;
+    clearInterval(tur.jam);
+    tur.el.remove();
+    tur = null;
+    $app.inert = false;
+    document.body.style.overflow = '';
+    if (!selesai) return;
+    var d = turData(); d[S.profil.id_orang] = 1; simpan('optima_tur', JSON.stringify(d));
+    tabEvent = 'pekan';
+    history.replaceState(null, '', '#misi');
+    rute();
+  }
+  function tampilTur() {
+    var x = tur.langkah[tur.i], awal = tur.i === 0, akhir = tur.i === tur.langkah.length - 1;
+    tur.sasaran = null;
+    if (tur.hash !== x[0]) {
+      tur.hash = x[0];
+      history.replaceState(null, '', '#' + x[0]);
+      turPindah = true;
+      try { rute(); } finally { turPindah = false; }
+      document.body.style.overflow = 'hidden';
+    }
+    tur.kartu.innerHTML = '<h2 id="tur-judul">' + esc(x[2]) + '</h2><p id="tur-isi">' + esc(x[3]) + '</p>' +
+      '<div class="tur-bawah"><span class="kecil redup">' + (tur.i + 1) + ' of ' + tur.langkah.length + '</span>' +
+      (akhir ? '' : '<button type="button" class="tombol teks" data-tur="lewat">Skip</button>') +
+      (awal ? '' : '<button type="button" class="tombol kecil kedua" data-tur="kembali">Back</button>') +
+      '<button type="button" class="tombol kecil" data-tur="lanjut">' + (awal ? 'Start' : akhir ? 'Done' : 'Next') + '</button></div>';
+    tur.kartu.querySelectorAll('[data-tur]').forEach(function (b) {
+      b.onclick = function () { if (b.dataset.tur === 'lewat') tutupTur(true); else geserTur(b.dataset.tur === 'lanjut' ? 1 : -1); };
+    });
+    tur.kartu.querySelector('[data-tur="lanjut"]').focus({ preventScroll: true });
+    letakTur();
+  }
+  /* Dipanggil berkala: layar bisa selesai dimuat atau digambar ulang saat tur berjalan. */
+  function letakTur() {
+    if (!tur) return;
+    var sel = tur.langkah[tur.i][1], tinggi = window.innerHeight, tk = tur.kartu.offsetHeight, gaya = tur.sorot.style;
+    tur.el.classList.toggle('tengah', !sel);
+    if (!sel) { tur.kartu.style.top = Math.round((tinggi - tk) / 2) + 'px'; return; }
+    var isiLayar = $app.querySelector(sel), t = isiLayar || $app.querySelector('.nav [aria-current="page"]');
+    if (!t) return;
+    var atas = $app.querySelector('.kepala').offsetHeight + 12;
+    if (t !== tur.sasaran) {
+      tur.sasaran = t;
+      if (isiLayar) window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - atas - 6));
+    }
+    var k = t.getBoundingClientRect(), diBawah = k.top < tinggi / 2;
+    var y1 = k.top - 6, y2 = k.bottom + 6;
+    if (diBawah) y2 = Math.min(y2, tinggi - tk - 28); // elemen tinggi: sorot bagian atasnya, sisakan tempat untuk kartu
+    gaya.top = y1 + 'px'; gaya.left = (k.left - 6) + 'px'; gaya.width = (k.width + 12) + 'px'; gaya.height = Math.max(24, y2 - y1) + 'px';
+    tur.kartu.style.top = Math.round(diBawah ? y2 + 12 : Math.max(12, y1 - tk - 12)) + 'px';
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tur) tutupTur(true); });
 
   /* ---------- mulai ---------- */
   (async function mulai() {

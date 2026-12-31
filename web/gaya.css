@@ -562,3 +562,14 @@ details.langkah-skrip[open] > summary { border-bottom: 1px solid var(--garis); }
 .sorot-kecil { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--merah-muda); color: var(--merah); font-size: 13px; font-weight: 700; }
 .tautan-tombol.sisip { display: block; margin-top: 4px; font-size: 13px; }
 li.tonggak .utama b { color: var(--merah); }
+
+/* ---------- tur perkenalan app ---------- */
+.tur { position: fixed; inset: 0; z-index: 40; }
+.tur-sorot { position: absolute; border-radius: 16px; box-shadow: 0 0 0 3px var(--merah), 0 0 0 200vmax rgba(20, 14, 10, .62); transition: top .22s ease, left .22s ease, width .22s ease, height .22s ease; cursor: pointer; }
+.tur.tengah { background: rgba(20, 14, 10, .62); }
+.tur.tengah .tur-sorot { display: none; }
+.tur-kartu { position: absolute; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); background: var(--kartu); border-radius: 18px; padding: 18px; transition: top .22s ease; }
+.tur-kartu h2 { font-size: 19px; }
+.tur-kartu p { margin: 6px 0 14px; color: var(--tinta-2); }
+.tur-bawah { display: flex; align-items: center; gap: 8px; }
+.tur-bawah > span { margin-right: auto; }

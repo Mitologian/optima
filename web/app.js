@@ -2470,8 +2470,10 @@
     var chapter = 'BNI ' + (A.nama_chapter || 'Optima');
     // Onsite: nama tempat dan tautan peta bila diisi, tanpa Zoom. Online: link Zoom seperti sebelumnya.
     var peta = !online && e.tautan_lokasi ? '\n' + e.tautan_lokasi : '';
+    var lunas = e.perlu_bayar && o.bayar && o.bayar.status === 'Lunas';
     return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\n' +
-      (o.pengundang_lengkap ? 'Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '* untuk acara *' + judul + '*.' : 'Anda diundang untuk acara *' + judul + '*.') + '\n\n' +
+      (lunas ? 'Pendaftaran Anda untuk acara *' + judul + '* sudah terkonfirmasi dan pembayaran sudah kami terima. Terima kasih.' + (o.pengundang_lengkap ? ' Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '*.' : '') :
+      o.pengundang_lengkap ? 'Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '* untuk acara *' + judul + '*.' : 'Anda diundang untuk acara *' + judul + '*.') + '\n\n' +
       (online ? 'Berikut adalah link Zoom untuk mengikuti acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':' : 'Berikut adalah detail acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':') + '\n\n' +
       'Tanggal *' + tglIDPenuh(e.tanggal) + '*\nPukul *' + jam + '* WIB ' + (online ? 'via ' + (e.lokasi || 'Zoom') : 'di ' + (e.lokasi || 'lokasi yang akan dikabari') + peta) + '\n\n' +
       (e.perlu_bayar && o.bayar && o.bayar.status !== 'Lunas' && o.bayar.status !== 'Menunggu' ? 'Pembayaran Anda belum kami terima.\n' + caraBayar(o, e) + '\n\n' : '') +
@@ -3300,8 +3302,9 @@
      Naikkan TUR_VERSI supaya semua orang melihat tur sekali lagi; pilihan bahasa hanya untuk yang belum pernah memilih.
      Kartu pertamanya pilihan bahasa (kecuali diulang lewat tombol ?).
      Berjalan di atas layar aslinya: pindah layar, menyorot satu elemen, satu kartu teks pendek. Tidak menulis data apa pun.
-     Menu bawah tetap terang selama tur: ikon halaman yang dijelaskan menyala, dan saat pindah halaman sorotan singgah dulu di ikonnya (TUR_SINGGAH).
-     Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat tombol ? di kanan atas.
+     Menu bawah tetap terang selama tur: ikon halaman yang dijelaskan menyala. Saat pindah halaman hanya ikonnya yang menyala dulu, tanpa kartu (TUR_SINGGAH);
+     kartu baru muncul di tempat akhirnya setelah isi halaman siap, jadi tidak naik turun.
+     Elemen tidak ada (daftar masih kosong): yang disorot ikon menunya. Diulang lewat tombol ? di kanan atas.
      Bila tombol atau menu berubah, sesuaikan langkahTur(). Langkah: [hash, selector, judul, isi]. ---------- */
   function langkahTur() {
     var min = S.atur.target_nama_min || 20, maks = S.atur.target_nama_maks || 40;
@@ -3324,7 +3327,7 @@
     L.push(['misi', '#b-tur', 'Ready to go', 'Tap ? at the top to see this again. Change the language with ID or EN.']);
     return L;
   }
-  var tur = null, turPindah = false, TUR_SINGGAH = 1100, TUR_VERSI = 4;
+  var tur = null, turPindah = false, TUR_SINGGAH = 900, TUR_TUNGGU = 5000, TUR_VERSI = 4;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
   function turSudah() { return turData()[S.profil.id_orang] >= TUR_VERSI; }
   function mulaiTur(pilihBahasa) {
@@ -3382,8 +3385,9 @@
     var hal = x[0].split('-')[0], pindah = tur.hal && tur.hal !== hal;
     clearTimeout(tur.singgah); tur.singgah = 0;
     tur.sasaran = null; tur.hal = hal;
-    if (pindah) tur.singgah = setTimeout(function () { tur.singgah = 0; bukaTur(x[0]); letakTur(); }, TUR_SINGGAH);
-    else bukaTur(x[0]);
+    tur.el.classList.add('menunggu'); tur.batas = Date.now() + TUR_TUNGGU;
+    if (pindah) tur.singgah = setTimeout(function () { tur.singgah = 0; letakTur(); }, TUR_SINGGAH);
+    bukaTur(x[0]);
     if (awal && tur.pilihBahasa) { kartuBahasa(); return; }
     tur.kartu.innerHTML = '<div class="tur-atas">' + (awal ? '<span></span>' : tandaHalaman(x[0])) + '<span class="kecil redup">' + (tur.i + 1) + '/' + tur.langkah.length + '</span></div>' +
       '<h2 id="tur-judul">' + esc(x[2]) + '</h2><p id="tur-isi">' + esc(x[3]) + '</p>' +
@@ -3394,7 +3398,6 @@
     tur.kartu.querySelectorAll('[data-tur]').forEach(function (b) {
       b.onclick = function () { if (b.dataset.tur === 'lewat') tutupTur(true); else geserTur(b.dataset.tur === 'lanjut' ? 1 : -1); };
     });
-    tur.kartu.querySelector('[data-tur="lanjut"]').focus({ preventScroll: true });
     letakTur();
   }
   function kartuBahasa() {
@@ -3405,8 +3408,13 @@
     tur.kartu.querySelectorAll('[data-pilih]').forEach(function (b) {
       b.onclick = function () { Bahasa.pilih(b.dataset.pilih); tur.hash = ''; geserTur(1); };
     });
-    tur.kartu.querySelector('[data-pilih="' + Bahasa.kini() + '"]').focus({ preventScroll: true });
     letakTur();
+  }
+  /* Kartu muncul sekali, sudah di tempat akhirnya. */
+  function munculkanKartu() {
+    if (!tur.el.classList.contains('menunggu')) return;
+    tur.el.classList.remove('menunggu');
+    tur.kartu.querySelector('[data-tur="lanjut"], [data-pilih="' + Bahasa.kini() + '"]').focus({ preventScroll: true });
   }
   /* Dipanggil berkala: layar bisa selesai dimuat atau digambar ulang saat tur berjalan. */
   function letakTur() {
@@ -3415,7 +3423,7 @@
     tur.el.classList.toggle('tengah', !sel);
     var ikon = $app.querySelector('.nav a[href="#' + tur.hal + '"]');
     $app.querySelectorAll('.nav a').forEach(function (a) { a.classList.toggle('tur-ikon', a === ikon && !!sel); a.classList.toggle('singgah', a === ikon && !!tur.singgah); });
-    if (!sel) { tur.kartu.style.top = Math.round((tinggi - tk) / 2) + 'px'; return; }
+    if (!sel) { tur.kartu.style.top = Math.round((tinggi - tk) / 2) + 'px'; munculkanKartu(); return; }
     var isiLayar = tur.singgah ? null : $app.querySelector(sel), t = isiLayar || ikon;
     if (!t) return;
     var atas = $app.querySelector('.kepala').offsetHeight + 12;
@@ -3430,6 +3438,8 @@
     if (diBawah) y2 = Math.min(y2, batas - tk - 22); // elemen tinggi: sorot bagian atasnya, sisakan tempat untuk kartu
     gaya.top = y1 + 'px'; gaya.left = (k.left - tepi) + 'px'; gaya.width = (k.width + 2 * tepi) + 'px'; gaya.height = Math.max(24, y2 - y1) + 'px';
     tur.kartu.style.top = Math.round(diBawah ? y2 + 12 : Math.max(12, Math.min(y1, batas) - tk - 12)) + 'px';
+    // tunggu singgah di ikon dan data halaman selesai dimuat, paling lama TUR_TUNGGU
+    if (!tur.singgah && (isiLayar || !$app.querySelector('.muat') || Date.now() > tur.batas)) munculkanKartu();
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tur) tutupTur(true); });
 

@@ -111,10 +111,10 @@ function barisVar(t, nama) {
 
   // ---------- 5. Pesan aplikasi: konfirmasi dan undangan ----------
   const app = fs.readFileSync(path.join(akar, 'web/app.js'), 'utf8');
-  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'biayaAcara', 'judulLunch', 'tautanBayar', 'caraBayar', 'pesanKonfirmasi', 'pesanUndanganAcara']
+  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'biayaAcara', 'judulLunch', 'batasBayar', 'pesanBayar', 'tautanBayar', 'caraBayar', 'pesanKonfirmasi', 'pesanUndanganAcara']
     .map(n => potong(app, n)).join('\n') + '\n' +
     ['HARI_ID', 'BULAN_ID', 'HARI_EN', 'BULAN_EN', 'PEMBUKA_BOD', 'PEMBUKA_LUNCH', 'ONLINE_GRATIS'].map(n => barisVar(app, n)).join('\n') +
-    '\nthis.pesanKonfirmasi = pesanKonfirmasi; this.pesanUndanganAcara = pesanUndanganAcara;';
+    '\nthis.pesanKonfirmasi = pesanKonfirmasi; this.pesanUndanganAcara = pesanUndanganAcara; this.batasBayar = batasBayar; this.pesanBayar = pesanBayar;';
   const ctxApp = { URL, location: { href: "https://mitologian.github.io/optima/web/" }, Api: { tiruan: false }, S: { atur: { nama_chapter: 'Optima', tautan_zoom_bod: 'https://zoom.us/j/123', zoom_bod_id: '123', zoom_bod_kode: 'abc' }, profil: { nama: 'Agung Pratama', usaha: 'Notary Office' } },
     isLDC: () => false, salamSekarang: () => ({ id: 'pagi', en: 'morning' }) };
   vm.createContext(ctxApp);
@@ -137,6 +137,9 @@ function barisVar(t, nama) {
   cek('undangan lunch memuat judul khusus, biaya, dan cara bayar', /Strong Business Network/.test(undLunch) && /Rp\. 175\.000,-/.test(undLunch) && /transfer proof/.test(undLunch), undLunch);
   cek('undangan lunch biasa tanpa judul ganda dan tanpa cara bayar', !/📣|💳/.test(ctxApp.pesanUndanganAcara(Object.assign({}, lunchKhusus, { nama_acara: 'Lunch Networking', biaya: '', perlu_bayar: false }), 'https://x.id')));
   cek('undangan online tertulis gratis', /Free, Limited Seat, Invitation Only/.test(ctxApp.pesanUndanganAcara({ jenis: 'BOD', nama_acara: 'Wednesday BOD', tanggal: '2027-04-07', jam_mulai: '07:30', jam_selesai: '09:30', mode: 'Online', lokasi: 'Zoom' }, 'https://x.id')));
+  const acaraPada = n => Object.assign({}, lunchKhusus, { tanggal: tanggalDepan(n) }), belum = { nama: 'Siti', bayar: { status: '', kode: 'ABC' } };
+  cek('batas bayar H-2', ctxApp.batasBayar(tanggalDepan(10)) === tanggalDepan(8) && ctxApp.batasBayar(tanggalDepan(2)) === tanggalDepan(0) && ctxApp.batasBayar(tanggalDepan(1)) === '');
+  cek('undangan dan pengingat memuat batas, atau segera bila lewat', /received, by \w+/.test(ctxApp.pesanUndanganAcara(acaraPada(10), 'x')) && /received\./.test(ctxApp.pesanUndanganAcara(acaraPada(1), 'x')) && /paling lambat \*/.test(ctxApp.pesanBayar(belum, acaraPada(10))) && /berikut segera\./.test(ctxApp.pesanBayar(belum, acaraPada(1))));
   const tamuBayar = s => ctxApp.pesanKonfirmasi({ nama: 'Siti', pengundang_lengkap: 'Budi', bayar: { status: s, kode: 'ABC' } }, Object.assign({ rekening: { bank: 'Bank Uji', nomor: '000111', nama: 'Uji' } }, lunchKhusus));
   cek('pengingat H-1 menagih yang belum bayar saja', /000111/.test(tamuBayar('')) && !/000111/.test(tamuBayar('Lunas')));
 

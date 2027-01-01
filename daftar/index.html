@@ -145,7 +145,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tanggalLengkap(iso) { var d = new Date(iso + 'T00:00:00Z'); return HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   function judulAcara(e) { return e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'Acara'); }
-  /* Deskripsi khusus per acara, hanya untuk halaman ini (Events.pembuka juga dipakai di teks undangan WhatsApp yang berbahasa Inggris). */
+  /* Cadangan sampai server mengirim Events.deskripsi (diisi di app, Edit acara). Tidak memakai pembuka (Events.pembuka juga dipakai di teks undangan WhatsApp yang berbahasa Inggris). */
   var DESKRIPSI = {
     E0102: 'Awal tahun adalah waktu yang tepat untuk memperkuat jaringan bisnis. Dengarkan wawasan dari para pembicara, berkenalan langsung dengan pemilik bisnis dari berbagai bidang, dan temukan bagaimana jaringan yang kuat bisa membuka peluang usaha sepanjang 2027.'
   };
@@ -202,7 +202,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   function rincianAcara(e) {
     var judul = judulUtama(e), pembicara = daftarPembicara(e);
     var jenis = e.judul_topik ? judulAcara(e) : (e.jenis !== 'BOD' && e.jenis !== 'Other' && e.jenis !== judul ? e.jenis : '');
-    var deskripsi = DESKRIPSI[e.id_event] || e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
+    var deskripsi = e.deskripsi || DESKRIPSI[e.id_event] || e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
     var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? '<br><a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
     function fakta(nama, isi, lebar) { return '<div' + (lebar ? ' class="lebar"' : '') + '><dt>' + nama + '</dt><dd>' + isi + '</dd></div>'; }
     return (jenis ? '<p class="jenis">' + esc(jenis) + '</p>' : '') +

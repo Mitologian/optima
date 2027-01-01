@@ -155,6 +155,7 @@ sebagai member selama `kategori`-nya `LT` atau `LDC`.
   dianggap tanpa pengundang (tidak pernah cocok). Aturan 2 tetap berlaku bila nomornya sudah ada di Master
   (pengundang asli menang). Aturan 4 membuat baris baru tanpa `id_pengundang`; baris ini tampil di layar Team
   LT sebagai "Tanpa pengundang" dan tidak masuk papan pengundang sampai LT menetapkan pengundangnya. Pada `Undangan.id_pengundang`, nilai `Walk-in` berarti LT memastikan tamu datang tanpa pengundang; baris itu juga tidak masuk papan. Kolom tambahan di `Responses`: `status_cocok` (`Cocok` · `Perlu_Cek` · `Baru`).
+- **Pembayaran acara onsite (1 Januari 2027).** Kolom dibuat otomatis oleh `Api.js`: `kode_bayar` (24 huruf acak, kunci link `daftar/?b=`), `bukti_bayar` (tautan berkas di folder Drive privat), `bayar_status` (kosong · `Menunggu` · `Lunas` · `Ditolak`), `bayar_waktu`, `bayar_oleh`. Berlaku bila acara terbuka untuk tamu, `mode` = `Onsite`, dan `biaya` terisi (bukan Free atau gratis).
 
 ### `Hadir`
 `id_hadir` · `id_event` · `id_orang` · `peran` · `waktu_checkin` · `dicatat_oleh`
@@ -335,6 +336,10 @@ Balasan selalu JSON: `{ "ok": true, ... }` atau `{ "ok": false, "pesan": "kalima
 | `dampingiSlot` | `id_slot, ikut` | `{ikut}` LT ikut atau batal mendampingi |
 | `regroup` | | `founding {jumlah, target}`, `driver {jumlah, target, daftar [{id_orang, nama, tahap, bidang}], rekomendasi [...], hampir [...]}`, `lt [{nama_depan, total, ronde, target}]`, `kursi_tanpa_calon`, `calon_diam [{nama, pic, hari}]` |
 | `daftarHadir` | `id_event` | `orang [{id_orang, nama, peran, hadir}]` |
+| `infoBayar` | `b` (kode_bayar) | Publik. `{nama, acara, bayar {kode, biaya, rekening {bank, nomor, nama}, status}}`. `daftarTamu` mengirim `bayar` yang sama |
+| `unggahBukti` | `b`, `data` (base64 JPG, PNG, WebP, PDF, maksimal 5 MB) | Publik, dibatasi lajunya. `{status: 'Menunggu'}` |
+| `lihatBukti` | `id_event`, `id_orang` | LT dan LDC. `{jenis, data}` |
+| `tandaiBayar` | `id_event`, `id_orang`, `status` (`Lunas`, `Ditolak`, kosong) | LT dan LDC. `{status}` |
 | `checkin` | `id_event, id_orang, hadir` | `{hadir}` |
 | `anggota` | | `anggota [{id_orang, nama}]` untuk pemilih sponsor |
 | `tulisPengumuman` | `judul` (maks 80), `isi` (maks 1000), `poster?` (https), `tanggal_berakhir?` (YYYY-MM-DD), `id_pengumuman?` (mengubah) | `{id_pengumuman}` |
@@ -407,4 +412,3 @@ Balasan selalu JSON: `{ "ok": true, ... }` atau `{ "ok": false, "pesan": "kalima
 | 2026-10-13 | LT dan LDC menambah dan mengubah jadwal dari app (`tambahAcara`, `ubahAcara` untuk tanggal, jam, format, lokasi, batal), absen untuk acara tiga pekan terakhir (`acaraCheckin`), kehadiran per member di `orangDetail.kehadiran`. Nomor WhatsApp bisa diketuk di semua daftar | Coach Dedy, 13 Oktober 2026 |
 | 2026-10-13 | Baris 9 Retail & Home Services (`K65` sampai `K68`); nama kotak diganti: Builder jadi Contractor, Joinery jadi Furniture, Painting jadi Artwork, Advisor jadi HR Consultant | Coach Dedy, 13 Oktober 2026 |
 | 2026-10-13 | Aksi `ubahKursi` (LDC): edit nama seat, pindah baris, hapus seat kosong, lewat tombol Edit seat di dalam lembar seat (bukan di papan) | Coach Dedy, 13 Oktober 2026 |
-

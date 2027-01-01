@@ -5,6 +5,7 @@
    Script Properties yang wajib:
    - DATA_SHEET_ID : ID spreadsheet "Optima - Data Chapter"
    Opsional:
+   - BUKTI_FOLDER_ID : folder Drive untuk bukti pembayaran, dibuat otomatis oleh siapkanFolderBukti()
    - EMAIL_PERINGATAN : alamat yang diberi tahu saat masuk dikunci
    ===================================================================== */
 
@@ -103,7 +104,7 @@ var TAB_BARU_ = {
 var KOLOM_BARU_ = {
   Events: ['pembicara', 'poster', 'pembuka', 'judul_topik', 'biaya', 'tautan_lokasi', 'buka_tamu', 'deskripsi'],
   Master: ['driver', 'tim', 'kode_ajak', 'sponsor_rencana'],
-  Undangan: ['konfirmasi_oleh', 'konfirmasi_waktu', 'konfirmasi_acara']
+  Undangan: ['konfirmasi_oleh', 'konfirmasi_waktu', 'konfirmasi_acara', 'kode_bayar', 'bukti_bayar', 'bayar_status', 'bayar_waktu', 'bayar_oleh']
 };
 
 /* Simpanan sementara hasil baca tab (CacheService), supaya permintaan beruntun tidak membaca sheet berulang.
@@ -281,6 +282,7 @@ function api_adaptor_(opsi) {
         var j = t.kepala.indexOf(h);
         if (j >= 0 && obj[h] !== undefined && obj[h] !== '') t.sheet.getRange(nomor, j + 1).setNumberFormat('@').setValue(String(obj[h]));
       });
+      if (nama === 'Pengaturan' && obj.kunci === 'rekening_nomor') t.sheet.getRange(nomor, t.kepala.indexOf('nilai') + 1).setNumberFormat('@').setValue(String(obj.nilai));
       Object.defineProperty(obj, '_baris', { value: nomor, writable: true, enumerable: false });
       naikkanVersi(nama);
     },
@@ -292,6 +294,7 @@ function api_adaptor_(opsi) {
         if (j < 0) return;
         var sel = t.sheet.getRange(obj._baris, j + 1);
         if ((KOLOM_TEKS_[nama] || []).indexOf(k) >= 0 && perubahan[k] !== '') sel.setNumberFormat('@').setValue(String(perubahan[k]));
+        else if (nama === 'Pengaturan' && obj.kunci === 'rekening_nomor') sel.setNumberFormat('@').setValue(String(perubahan[k]));   // nol di depan jangan hilang
         else sel.setValue(perubahan[k]);
       });
       naikkanVersi(nama);
@@ -307,6 +310,16 @@ function api_adaptor_(opsi) {
       if (n >= maks) return false;
       cache.put(kk, String(n + 1), detik);
       return true;
+    },
+    /* Bukti pembayaran: berkas privat di Drive pemilik app. Yang disimpan di sheet hanya tautannya. */
+    simpanBukti: function (namaBerkas, mime, b64) {
+      return folderBukti_().createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, namaBerkas)).getUrl();
+    },
+    bacaBukti: function (url) {
+      var m = String(url).match(/\/d\/([\w-]{20,})/) || String(url).match(/[?&]id=([\w-]{20,})/);
+      if (!m) throw new Error('Tautan bukti tidak dikenali');
+      var blob = DriveApp.getFileById(m[1]).getBlob();
+      return { jenis: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
     },
     terkunci: function () {
       return cache.get('optima_kunci_masuk') === '1';
@@ -324,6 +337,17 @@ function api_adaptor_(opsi) {
     simpan: function () { if (ss) SpreadsheetApp.flush(); }
   };
 }
+
+function folderBukti_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('BUKTI_FOLDER_ID');
+  if (id) return DriveApp.getFolderById(id);
+  var f = DriveApp.createFolder('BNI Optima - Bukti Pembayaran');
+  props.setProperty('BUKTI_FOLDER_ID', f.getId());
+  return f;
+}
+/* Jalankan SEKALI dari editor sebelum deploy versi 2027-01-01.2: meminta izin Drive dan membuat folder bukti pembayaran.
+   Tanpa izin ini, seluruh API berhenti menjawab setelah deploy. */
+function siapkanFolderBukti() { console.log('Folder bukti: ' + folderBukti_().getUrl()); }
 
 /* Uji cepat dari editor: isi kode akses LDC lalu jalankan. */
 function api_ujiMasuk() {

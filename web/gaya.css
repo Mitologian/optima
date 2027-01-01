@@ -537,6 +537,8 @@ body.menyimpan .tombol, body.menyimpan .lembar button[type=submit], body.menyimp
 .kursi-baru-mini .isian:last-child { margin-bottom: 0; }
 
 /* Event: rincian acara dan pratinjau pesan */
+.bukti { margin-top: 10px; }
+.bukti img { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto 8px; border-radius: 10px; }
 .deskripsi-acara { margin: 0 0 12px; }
 .rinci { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
 .rinci dt { color: var(--tinta-2); font-weight: 700; }

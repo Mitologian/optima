@@ -3,82 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#C8102E">
+<meta name="theme-color" content="#CF2030">
 <meta name="robots" content="noindex">
 <title>Daftar Visitor BNI Optima Chapter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root { --kertas:#fff; --kertas-2:#F7F4F4; --tinta:#1A1718; --abu:#6F6768; --garis:#E8E2E2; --merah:#C8102E; --merah-tua:#8E0B20; --merah-muda:#FCE8EB; }
-* { box-sizing: border-box; }
+/* Desain "Panggung Poster" (dipilih Coach Dedy, 1 Januari 2027): poster besar, latar halaman mengikuti format acara (online merah, onsite putih). */
+:root { --merah: #CF2030; --merah-tua: #A81826; --tinta: #1A1718; --abu: #5B5D61; --garis: #E4E2E2; --r: 12px; --judul: 'Helvetica Neue', Helvetica, Arial, sans-serif; --latar: url(latar-putih.jpg); color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--kertas-2); color: var(--tinta); font: 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
-.bungkus { max-width: 520px; margin: 0 auto; background: var(--kertas); min-height: 100vh; box-shadow: 0 0 40px rgba(0,0,0,.05); }
-.hero { position: relative; color: #fff; padding: 26px 20px 30px; background: linear-gradient(160deg, var(--merah) 0%, var(--merah-tua) 100%); overflow: hidden; }
-.hero::before { content: ''; position: absolute; inset: 0; background: url('hero.jpg') center/cover no-repeat; opacity: .28; mix-blend-mode: luminosity; }
-.hero::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); }
-.hero > * { position: relative; z-index: 1; }
-.merek { display: flex; align-items: baseline; gap: 8px; font: 800 13px Helvetica, Arial, sans-serif; letter-spacing: .08em; }
-.merek b { font-size: 20px; letter-spacing: 0; }
-h1 { font: 800 28px/1.12 Helvetica, Arial, sans-serif; margin: 22px 0 8px; }
-.sub { margin: 0; font-size: 15px; opacity: .92; }
-.poin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 16px 4px; margin-top: -16px; position: relative; z-index: 2; }
-.poin div { background: #fff; border: 1px solid var(--garis); border-radius: 14px; padding: 10px 8px; text-align: center; font-size: 12px; line-height: 1.3; font-weight: 600; box-shadow: 0 6px 16px rgba(142,11,32,.08); }
-.poin i { display: block; font-style: normal; font-size: 20px; margin-bottom: 4px; }
-main { padding: 8px 16px 40px; }
-.undang { background: var(--merah-muda); border: 1px solid #F3C4CB; border-radius: 14px; padding: 12px 14px; margin: 12px 0 6px; font-size: 15px; }
-h2 { font: 700 16px Helvetica, Arial, sans-serif; margin: 22px 0 10px; }
-.acara { display: block; border: 1.5px solid var(--garis); border-radius: 14px; padding: 12px 14px; margin: 0 0 8px; cursor: pointer; }
-.acara input { position: absolute; opacity: 0; pointer-events: none; }
-.acara b { display: block; }
-.acara span { color: var(--abu); font-size: 14px; }
-.acara:has(input:checked) { border-color: var(--merah); background: var(--merah-muda); }
-.detail { border: 1.5px solid var(--garis); border-radius: 16px; overflow: hidden; margin: 4px 0 6px; }
-.detail img { display: block; width: 100%; height: auto; background: var(--kertas-2); }
-.detail .isi { padding: 14px; }
-.detail h3 { font: 800 18px/1.25 Helvetica, Arial, sans-serif; margin: 0 0 4px; }
-.detail .topik { font-weight: 600; color: var(--merah); margin: 0 0 8px; }
-.detail p { margin: 0 0 10px; font-size: 14.5px; }
-.detail .baris { display: flex; gap: 8px; font-size: 14px; margin: 3px 0; }
-.detail .baris em { font-style: normal; flex: 0 0 22px; }
-.detail a { color: var(--merah); font-weight: 600; }
-.pembicara { margin: 0 0 10px; padding: 0; list-style: none; font-size: 14px; }
-.pembicara li { padding: 6px 0; border-top: 1px solid var(--garis); }
-label.isian { display: block; margin: 0 0 12px; }
-label.isian > span { display: block; font-size: 14px; font-weight: 600; margin: 0 0 4px; }
-label.isian > small { display: block; color: var(--abu); font-size: 12px; margin-top: 3px; }
-input[type=text], input[type=tel], input[type=email] { width: 100%; font: inherit; padding: 12px; border: 1.5px solid var(--garis); border-radius: 12px; background: #fff; }
-input:focus { outline: 0; border-color: var(--merah); }
-.jebakan { position: absolute; left: -9999px; height: 0; overflow: hidden; }
-button.kirim { width: 100%; font: inherit; font-weight: 700; color: #fff; background: var(--merah); border: 0; border-radius: 12px; padding: 15px; margin-top: 8px; cursor: pointer; box-shadow: 0 8px 18px rgba(200,16,46,.25); }
-button.kirim[disabled] { opacity: .6; }
-.salah { color: var(--merah); font-size: 14px; margin: 8px 0 0; }
-.selesai { border: 1.5px solid #E5B8BF; border-radius: 16px; padding: 18px; background: var(--merah-muda); margin-top: 16px; }
-.selesai h2 { font-size: 20px; margin: 0 0 8px; }
-.selesai p { margin: 0 0 10px; }
-.kecil { color: var(--abu); font-size: 13px; }
-.hasil { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.hasil button { text-align: left; padding: 10px 12px; border: 1px solid #ddd; border-radius: 10px; background: #fff; font: inherit; cursor: pointer; }
+body { margin: 0; background: #ECEDEF; color: var(--tinta); font: 16px/1.55 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+body.online { background: #2A0509; --latar: url(latar-merah.jpg); }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2 { font-family: var(--judul); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+button, input { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+a { color: var(--merah); font-weight: 600; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--merah); outline-offset: 2px; }
+
+/* panggung: latar buram dan poster */
+.latar { position: fixed; inset: -60px; z-index: -1; background: var(--latar) center/cover; filter: blur(26px); }
+.latar::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .35); }
+.online .latar::after { background: rgba(42, 5, 9, .5); }
+.panggung { padding: 20px 20px 24px; }
+.poster { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: none; cursor: zoom-in; text-align: left; box-shadow: 0 30px 60px -18px rgba(20, 2, 5, .6); }
+.poster > img { width: 100%; height: auto; }
+.poster.pengganti, .poster.muat { cursor: default; aspect-ratio: 3 / 4; }
+.poster.muat { background: rgba(127, 110, 112, .2); animation: denyut 1.4s ease-in-out infinite alternate; }
+@keyframes denyut { to { opacity: .55; } }
+/* pengganti bila poster acara belum diisi */
+.ganti { width: 100%; height: 100%; container-type: inline-size; display: block; background: url(latar-putih.jpg) 0 0/118% auto; color: #000; }
+.ganti.merah { background-image: url(latar-merah.jpg); color: #fff; }
+.ganti-isi { display: flex; flex-direction: column; height: 100%; padding: 6.7cqw; }
+.ganti img { width: 17cqw; height: auto; }
+.ganti b { font: 700 9cqw/1.04 var(--judul); letter-spacing: -.03em; margin-top: 7cqw; max-width: 62cqw; color: var(--merah); }
+.ganti.merah b { color: #E9C36A; }
+.ganti b.panjang { font-size: 6.6cqw; max-width: 54cqw; }
+.ganti em { font: 700 4.4cqw/1.35 var(--judul); font-style: normal; margin-top: auto; max-width: 70cqw; white-space: pre-line; }
+dialog { border: 0; padding: 0; background: none; max-width: 94vw; max-height: 94vh; }
+dialog img { max-width: 94vw; max-height: 94vh; cursor: zoom-out; }
+dialog::backdrop { background: rgba(20, 4, 6, .88); }
+
+/* lembar isi */
+.lembar { background: #fff; border-radius: 26px 26px 0 0; padding: 28px 20px 110px; min-height: 40vh; }
+.logo { display: none; width: 96px; height: auto; margin-bottom: 40px; }
+.jenis { font-weight: 700; color: var(--merah); }
+h1 { font-size: 38px; margin: 6px 0 12px; text-wrap: balance; }
+h1.panjang { font-size: 30px; line-height: 1.1; }
+.deskripsi p + p { margin-top: 10px; }
+.fakta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; padding: 18px 0; border-block: 1px solid var(--garis); }
+.fakta dt { font-size: 13px; color: var(--abu); }
+.fakta dd { font-weight: 700; line-height: 1.35; }
+.fakta .lebar { grid-column: 1 / -1; }
+.undang { margin-top: 4px; }
+h2 { font-size: 22px; margin: 30px 0 14px; }
+.pilih { display: grid; gap: 10px; }
+.acara { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; border: 1.5px solid var(--garis); border-radius: var(--r); cursor: pointer; }
+.acara input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.acara:has(input:checked) { border-color: var(--merah); box-shadow: inset 0 0 0 1px var(--merah); }
+.acara:has(input:focus-visible) { outline: 3px solid var(--merah); outline-offset: 2px; }
+.mini { flex: none; width: 48px; height: 64px; border-radius: 6px; background: #ddd center/cover; }
+.acara b { display: block; font-size: 15px; line-height: 1.3; }
+.acara span { display: block; font-size: 13.5px; line-height: 1.4; color: var(--abu); }
+
+/* isian */
+.kolom { display: grid; gap: 16px; }
+.isian { display: block; }
+.isian > span, .isian > label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.isian i { font-style: normal; font-weight: 400; color: var(--abu); }
+.isian input { width: 100%; height: 50px; padding: 0 14px; border: 1.5px solid #D5D2D2; border-radius: var(--r); background: #fff; }
+.isian input::placeholder { color: #8A8686; }
+.isian input:focus { outline: 0; border-color: var(--merah); box-shadow: 0 0 0 3px rgba(207, 32, 48, .14); }
+.isian small { display: block; font-size: 13px; line-height: 1.4; color: var(--abu); margin-top: 5px; }
+.isian em { display: none; font-style: normal; font-size: 13px; font-weight: 600; color: var(--merah); margin-top: 5px; }
+.isian.salah-isi input { border-color: var(--merah); }
+.isian.salah-isi em { display: block; }
+.isian.salah-isi small { display: none; }
+.hasil { display: grid; gap: 6px; }
+.hasil:not(:empty) { margin-top: 8px; }
+.hasil button { min-height: 44px; padding: 0 14px; text-align: left; font-weight: 600; border: 1.5px solid var(--garis); border-radius: var(--r); background: #fff; cursor: pointer; }
 .hasil button:hover { border-color: var(--merah); }
-footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-size: 12px; }
+.jebakan { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+.tombol { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border: 0; border-radius: var(--r); background: var(--merah); color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; }
+.tombol:hover { background: var(--merah-tua); }
+.tombol[disabled] { opacity: .6; }
+.kirim { margin: 20px 0 12px; }
+.salah { color: var(--merah); font-size: 14px; font-weight: 600; margin-top: 14px; }
+.kecil { font-size: 13px; color: var(--abu); }
+.bilah { position: fixed; inset: auto 0 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); transition: transform .25s, visibility .25s; }
+.bilah.sembunyi { transform: translateY(110%); visibility: hidden; }
+.selesai { padding-top: 28px; }
+.selesai:focus { outline: 0; }
+.selesai svg { display: block; width: 52px; height: 52px; margin-bottom: 16px; }
+.selesai h2 { font-size: 30px; margin: 0 0 10px; }
+.selesai p + p { margin-top: 10px; }
+
+@media (min-width: 900px) {
+  .halaman { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+  .panggung { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; padding: 36px; }
+  .poster { width: auto; max-width: 100%; }
+  .poster > img { width: auto; max-width: 100%; max-height: min(84vh, 820px); }
+  .poster.pengganti, .poster.muat { width: min(100%, calc(min(84vh, 820px) * .75)); }
+  .lembar { border-radius: 0; padding: 56px clamp(40px, 6vw, 96px); }
+  .lembar > * { max-width: 560px; }
+  .logo { display: block; }
+  h1 { font-size: 56px; }
+  h1.panjang { font-size: 40px; }
+  .bilah { display: none; }
+  .pilih, .kolom { grid-template-columns: 1fr 1fr; }
+  .penuh { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<div class="bungkus">
-<section class="hero">
-  <div class="merek"><span>BNI</span><b>Optima Chapter</b></div>
-  <h1>Bergabung dengan jaringan pemilik bisnis</h1>
-  <p class="sub">Daftar sebagai visitor dan hadiri pertemuan Rabu kami. Mengisi hanya sekitar satu menit.</p>
-</section>
-<section class="poin" aria-label="Keunggulan">
-  <div><i>&#129309;</i>Kenal pemilik bisnis lintas industri</div>
-  <div><i>&#128161;</i>Tukar peluang dan kolaborasi</div>
-  <div><i>&#127903;</i>Hanya dengan undangan, kursi terbatas</div>
-</section>
-<main id="isi"><p class="kecil">Memuat jadwal...</p></main>
-<footer>BNI Optima Chapter. Data Anda hanya dipakai untuk keperluan pendaftaran acara ini.</footer>
+<div class="latar"></div>
+<div class="halaman">
+  <section class="panggung" id="panggung"><div class="poster muat"></div></section>
+  <main class="lembar">
+    <img class="logo" src="logo-red.png" alt="BNI Optima" width="480" height="352">
+    <div id="isi"><p class="kecil">Memuat jadwal...</p></div>
+  </main>
 </div>
+<div class="bilah sembunyi" id="bilah"><a class="tombol" href="#f">Daftar sekarang</a></div>
+<dialog id="besar" aria-label="Poster acara"><img alt=""></dialog>
 <script src="../web/config.js"></script>
 <script>
 (function () {
@@ -86,14 +138,16 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
   var tiruan = !CONFIG.API_URL || q.get('tiruan') === '1';
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  var $isi = document.getElementById('isi');
+  var $isi = document.getElementById('isi'), $panggung = document.getElementById('panggung'), $bilah = document.getElementById('bilah'), $besar = document.getElementById('besar');
   var DEFAULT_BOD = 'Pertemuan bisnis Rabu pagi untuk pemilik usaha. Dengarkan wawasan dari pembicara, kenali pemilik bisnis lintas industri, dan lihat bagaimana jaringan bisnis terbesar di dunia membantu membangun kepercayaan dan peluang usaha.';
   var DEFAULT_LUNCH = 'Sesi networking santai untuk pemilik bisnis, profesional, dan pengambil keputusan di Jabodetabek. Bertukar wawasan, peluang, dan potensi kolaborasi dengan para pemimpin bisnis lintas industri.';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tanggalLengkap(iso) { var d = new Date(iso + 'T00:00:00Z'); return HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   function judulAcara(e) { return e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'Acara'); }
+  function judulUtama(e) { return e.judul_topik || judulAcara(e); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }
   function tempat(e) { return e.mode === 'Online' ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Lokasi menyusul'); }
+  function daftarPembicara(e) { return String(e.pembicara || '').split(/[\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
   /* Teks yang mengikuti format acara: online menyebut link Zoom, onsite menyebut detail acara dan lokasi (tanpa Zoom). */
   function notaWhatsApp(e) {
     return e && e.mode === 'Online' ? 'Link Zoom dan detail acara dikirim ke nomor ini.' : 'Detail acara dan lokasi dikirim ke nomor ini.';
@@ -120,103 +174,153 @@ footer { padding: 18px 16px 30px; text-align: center; color: var(--abu); font-si
   }
   function muat(src) { return new Promise(function (ok, gagal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = gagal; document.head.appendChild(s); }); }
 
-  /* Kartu rincian acara yang dipilih: poster, judul, topik, deskripsi, pembicara, waktu, tempat, biaya. */
+  /* ---------- poster ---------- */
+  /* Bila poster acara kosong atau gagal dimuat: latar poster resmi dengan judul, pembicara, tanggal, dan tempat. */
+  function posterPengganti(e) {
+    var merah = !!e && e.mode === 'Online', judul = e ? judulUtama(e) : 'BNI Optima Chapter';
+    return '<div class="poster pengganti"><div class="ganti' + (merah ? ' merah' : '') + '"><div class="ganti-isi"><img src="logo-' + (merah ? 'white' : 'red') + '.png" alt="BNI Optima">' +
+      '<b' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</b>' +
+      (e ? '<em>' + esc(daftarPembicara(e).concat('', tanggalLengkap(e.tanggal), jamAcara(e), tempat(e)).join('\n').trim()) + '</em>' : '') + '</div></div></div>';
+  }
+  function tampilPoster(e) {
+    document.body.classList.toggle('online', !!e && e.mode === 'Online');
+    var gambar = e ? urlGambar(e.poster) : '';
+    if (!gambar) { $panggung.innerHTML = posterPengganti(e); return; }
+    $panggung.innerHTML = '<button class="poster" type="button" aria-label="Perbesar poster"><img src="' + esc(gambar) + '" alt="Poster ' + esc(judulUtama(e)) + '"></button>';
+    var img = $panggung.querySelector('img');
+    img.onerror = function () { $panggung.innerHTML = posterPengganti(e); };
+    $panggung.querySelector('button').onclick = function () { var b = $besar.querySelector('img'); b.src = gambar; b.alt = img.alt; if ($besar.showModal) $besar.showModal(); };
+  }
+  $besar.onclick = function () { $besar.close(); };
+
+  /* ---------- rincian acara yang dipilih ---------- */
   function rincianAcara(e) {
-    var gambar = urlGambar(e.poster);
-    var pembicara = String(e.pembicara || '').split(/[\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var judul = judulUtama(e), pembicara = daftarPembicara(e);
+    var jenis = e.judul_topik ? judulAcara(e) : (e.jenis !== 'BOD' && e.jenis !== 'Other' && e.jenis !== judul ? e.jenis : '');
     var deskripsi = e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
-    var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? ' <a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
-    return '<div class="detail">' +
-      (gambar ? '<img src="' + esc(gambar) + '" alt="Poster ' + esc(judulAcara(e)) + '" onerror="this.remove()">' : '') +
-      '<div class="isi"><h3>' + esc(judulAcara(e)) + '</h3>' +
-      (e.judul_topik ? '<div class="topik">' + esc(e.judul_topik) + '</div>' : '') +
-      (deskripsi ? paragraf(deskripsi) : '') +
-      (pembicara.length ? '<ul class="pembicara">' + pembicara.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
-      '<div class="baris"><em>&#128197;</em><span>' + esc(tanggalLengkap(e.tanggal)) + '</span></div>' +
-      '<div class="baris"><em>&#9200;</em><span>' + esc(jamAcara(e)) + '</span></div>' +
-      '<div class="baris"><em>&#128205;</em><span>' + esc(tempat(e)) + peta + '</span></div>' +
-      (e.biaya ? '<div class="baris"><em>&#127991;</em><span>' + esc(e.biaya) + '</span></div>' : '') +
-      '</div></div>';
+    var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? '<br><a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
+    function fakta(nama, isi, lebar) { return '<div' + (lebar ? ' class="lebar"' : '') + '><dt>' + nama + '</dt><dd>' + isi + '</dd></div>'; }
+    return (jenis ? '<p class="jenis">' + esc(jenis) + '</p>' : '') +
+      '<h1' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</h1>' +
+      (deskripsi ? '<div class="deskripsi">' + paragraf(deskripsi) + '</div>' : '') +
+      '<dl class="fakta">' + fakta('Tanggal', esc(tanggalLengkap(e.tanggal))) + fakta('Waktu', esc(jamAcara(e))) +
+      fakta('Tempat', esc(tempat(e)) + peta, !e.biaya || e.biaya.length > 20) + (e.biaya ? fakta('Biaya', esc(e.biaya), e.biaya.length > 20) : '') +
+      (pembicara.length ? fakta('Pembicara', pembicara.map(esc).join('<br>'), true) : '') + '</dl>';
   }
 
   function gambarForm(info) {
     var m = q.get('m') || '', pilih = q.get('e') || '';
     if (!info.acara.length) {
-      $isi.innerHTML = '<p>Belum ada jadwal terdekat yang dibuka untuk pendaftaran. Silakan hubungi pengundang Anda.</p>';
+      tampilPoster(null);
+      $isi.innerHTML = '<h1>Jadwal berikutnya segera hadir</h1><p>Belum ada jadwal terdekat yang dibuka untuk pendaftaran. Silakan hubungi pengundang Anda.</p>';
       return;
     }
-    if (!info.acara.some(function (e) { return e.id_event === pilih; })) pilih = info.acara[0].id_event;
-    $isi.innerHTML =
-      (info.pengundang ? '<div class="undang">Anda diundang oleh <b>' + esc(info.pengundang) + '</b>.</div>' : '') +
+    function cariAcara(id) { return info.acara.filter(function (e) { return e.id_event === id; })[0]; }
+    if (!cariAcara(pilih)) pilih = info.acara[0].id_event;
+    if (!info.pengundang) m = '';
+    function isian(nama, label, jenis, auto, contoh, salah, ekstra) {
+      return '<label class="isian' + (nama === 'nama' ? ' penuh' : '') + '"><span>' + label + '</span><input type="' + jenis + '" name="' + nama + '" autocomplete="' + auto + '"' + (contoh ? ' placeholder="' + contoh + '"' : '') + (salah ? ' required' : '') + '>' + (ekstra || '') + (salah ? '<em>' + salah + '</em>' : '') + '</label>';
+    }
+    $isi.innerHTML = '<div id="rincian"></div>' +
+      (info.pengundang ? '<p class="undang">Anda diundang oleh <b>' + esc(info.pengundang) + '</b></p>' : '') +
       '<form id="f" novalidate autocomplete="on">' +
-      '<h2>Pilih acara</h2>' + info.acara.map(function (e) {
-        return '<label class="acara"><input type="radio" name="acara" value="' + esc(e.id_event) + '"' + (e.id_event === pilih ? ' checked' : '') + '><b>' + esc(judulAcara(e)) + '</b><span>' + esc(tanggalLengkap(e.tanggal) + ' · ' + jamAcara(e)) + '<br>' + esc(tempat(e)) + '</span></label>';
-      }).join('') +
-      '<div id="rincian"></div>' +
-      (info.pengundang ? '' : '<div class="isian" id="cari"><span style="display:block;font-size:14px;font-weight:600;margin:14px 0 4px">Siapa yang mengundang Anda? (boleh dikosongkan)</span><input type="text" id="cari-q" autocomplete="off" placeholder="Ketik nama pengundang" aria-label="Nama pengundang"><div id="cari-hasil" class="hasil"></div><small id="cari-pilih" class="kecil"></small></div>') +
-      '<h2>Data Anda</h2>' +
-      '<label class="isian"><span>Nama lengkap</span><input type="text" name="nama" autocomplete="name" required></label>' +
-      '<label class="isian"><span>Nomor WhatsApp</span><input type="tel" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required><small id="nota-wa">' + esc(notaWhatsApp(info.acara.some(function (e) { return e.id_event === pilih; }) ? info.acara.filter(function (e) { return e.id_event === pilih; })[0] : info.acara[0])) + '</small></label>' +
-      '<label class="isian"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="nama@perusahaan.com" required></label>' +
-      '<label class="isian"><span>Nama bisnis atau perusahaan</span><input type="text" name="perusahaan" autocomplete="organization" required></label>' +
-      '<label class="isian"><span>Bidang usaha</span><input type="text" name="usaha" placeholder="Contoh: katering, arsitek, percetakan" required></label>' +
-      '<label class="isian"><span>Kota</span><input type="text" name="kota" autocomplete="address-level2" placeholder="Boleh dikosongkan"></label>' +
+      '<div id="pilihan"' + (info.acara.length > 1 ? '' : ' hidden') + '><h2>Pilih acara</h2><div class="pilih">' + info.acara.map(function (e) {
+        var g = urlGambar(e.poster) || 'latar-' + (e.mode === 'Online' ? 'merah' : 'putih') + '.jpg';
+        return '<label class="acara"><input type="radio" name="acara" value="' + esc(e.id_event) + '"' + (e.id_event === pilih ? ' checked' : '') + '><div class="mini" style="background-image:url(&quot;' + esc(g.replace(/["\\\n]/g, encodeURIComponent)) + '&quot;)"></div><div><b>' + esc(judulAcara(e)) + '</b><span>' + esc(tanggalLengkap(e.tanggal) + ', ' + jamAcara(e)) + '</span><span>' + esc(tempat(e)) + '</span></div></label>';
+      }).join('') + '</div></div>' +
+      '<h2>Data Anda</h2><div class="kolom">' +
+      isian('nama', 'Nama lengkap', 'text', 'name', '', 'Mohon isi nama lengkap.') +
+      isian('whatsapp', 'Nomor WhatsApp', 'tel', 'tel', '0812 3456 7890', 'Mohon isi nomor WhatsApp yang benar.', '<small id="nota-wa"></small>') +
+      isian('email', 'Email', 'email', 'email', 'nama@perusahaan.com', 'Mohon isi alamat email yang benar.') +
+      isian('perusahaan', 'Nama bisnis atau perusahaan', 'text', 'organization', '', 'Mohon isi nama bisnis atau perusahaan.') +
+      isian('usaha', 'Bidang usaha', 'text', 'off', 'Contoh: katering, arsitek', 'Mohon isi bidang usaha.') +
+      '<div class="penuh">' + isian('kota', 'Kota <i>(boleh dikosongkan)</i>', 'text', 'address-level2', '', '') + '</div>' +
+      (info.pengundang ? '' : '<div class="isian penuh"><label for="cari-q">Siapa yang mengundang Anda? <i>(boleh dikosongkan)</i></label><input type="text" id="cari-q" autocomplete="off" placeholder="Ketik minimal 3 huruf, lalu pilih namanya"><div id="cari-hasil" class="hasil" aria-live="polite"></div></div>') +
+      '</div>' +
       '<div class="jebakan" aria-hidden="true"><label>Situs <input type="text" name="situs" tabindex="-1" autocomplete="off"></label></div>' +
-      '<p class="salah" id="salah" hidden></p>' +
-      '<button class="kirim" type="submit">Daftar</button>' +
+      '<p class="salah" id="salah" role="alert" hidden></p>' +
+      '<button class="tombol kirim" type="submit">Daftar sekarang</button>' +
+      '<p class="kecil">Data Anda hanya dipakai untuk keperluan pendaftaran acara ini.</p>' +
       '</form>';
     var f = document.getElementById('f');
     function tampilRincian() {
-      var id = f.acara.value || pilih;
-      var e = info.acara.filter(function (z) { return z.id_event === id; })[0];
-      document.getElementById('rincian').innerHTML = e ? rincianAcara(e) : '';
-      var nota = document.getElementById('nota-wa');
-      if (nota) nota.textContent = notaWhatsApp(e);
+      var e = cariAcara(f.acara.value || pilih);
+      document.getElementById('rincian').innerHTML = rincianAcara(e);
+      document.getElementById('nota-wa').textContent = notaWhatsApp(e);
+      tampilPoster(e);
     }
     tampilRincian();
     f.querySelectorAll('input[name=acara]').forEach(function (r) { r.onchange = tampilRincian; });
+
+    /* Tombol melekat di HP: hilang begitu form terlihat. */
+    $bilah.querySelector('a').onclick = function (ev) { ev.preventDefault(); f.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    var pantau = null;
+    if (window.IntersectionObserver) {
+      pantau = new IntersectionObserver(function (x) { $bilah.classList.toggle('sembunyi', x[0].isIntersecting || x[0].boundingClientRect.top < 0); });
+      pantau.observe(f);
+    }
+
     var cq = document.getElementById('cari-q'), tunda = null;
     if (cq) {
-      var hasil = document.getElementById('cari-hasil'), pilihEl = document.getElementById('cari-pilih');
+      var hasil = document.getElementById('cari-hasil');
       cq.oninput = function () {
-        m = ''; pilihEl.textContent = ''; clearTimeout(tunda);
+        m = ''; clearTimeout(tunda);
         var v = cq.value.trim();
         if (v.length < 3) { hasil.innerHTML = ''; return; }
         tunda = setTimeout(async function () {
+          hasil.innerHTML = '<small>Mencari...</small>';
           var r = await panggil('cariPengundang', { q: v });
           if (cq.value.trim() !== v) return;
-          hasil.innerHTML = r.ok && r.hasil.length ? r.hasil.map(function (h) { return '<button type="button" data-k="' + esc(h.kode) + '" data-n="' + esc(h.nama) + '">' + esc(h.nama) + '</button>'; }).join('') : '<small class="kecil">Nama tidak ditemukan. Boleh dikosongkan.</small>';
+          hasil.innerHTML = r.ok && r.hasil.length ? r.hasil.map(function (h) { return '<button type="button" data-k="' + esc(h.kode) + '" data-n="' + esc(h.nama) + '">' + esc(h.nama) + '</button>'; }).join('') : '<small>Nama tidak ditemukan. Boleh dikosongkan.</small>';
           hasil.querySelectorAll('button').forEach(function (bt) {
-            bt.onclick = function () { m = bt.dataset.k; cq.value = bt.dataset.n; hasil.innerHTML = ''; pilihEl.textContent = 'Pengundang: ' + bt.dataset.n; };
+            bt.onclick = function () { m = bt.dataset.k; cq.value = bt.dataset.n; hasil.innerHTML = '<small>Pengundang: ' + esc(bt.dataset.n) + '</small>'; };
           });
         }, 250);
       };
     }
+
+    function sah(n) {
+      var v = f[n].value.trim();
+      var ok = n === 'whatsapp' ? v.replace(/\D/g, '').length >= 9 : n === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) : n === 'nama' ? v.length > 1 : !!v;
+      f[n].closest('.isian').classList.toggle('salah-isi', !ok);
+      f[n].setAttribute('aria-invalid', String(!ok));
+      return ok;
+    }
+    f.oninput = function (ev) { if (ev.target.closest('.salah-isi')) sah(ev.target.name); };
     f.onsubmit = async function (ev) {
       ev.preventDefault();
-      var salah = document.getElementById('salah'), tombol = f.querySelector('button.kirim');
+      var salah = document.getElementById('salah'), tombol = f.querySelector('.kirim');
       salah.hidden = true;
-      var kosong = ['nama', 'whatsapp', 'email', 'perusahaan', 'usaha'].filter(function (n) { return !f[n].value.trim(); });
-      if (kosong.length) { salah.textContent = 'Mohon lengkapi nama, nomor WhatsApp, email, nama bisnis, dan bidang usaha.'; salah.hidden = false; f[kosong[0]].focus(); return; }
+      var keliru = ['nama', 'whatsapp', 'email', 'perusahaan', 'usaha'].filter(function (n) { return !sah(n); });
+      if (keliru.length) { f[keliru[0]].focus(); return; }
       tombol.disabled = true; tombol.textContent = 'Mengirim...';
-      var r = await panggil('daftarTamu', { m: m, id_event: f.acara.value, nama: f.nama.value, whatsapp: f.whatsapp.value, usaha: f.usaha.value, perusahaan: f.perusahaan.value, kota: f.kota.value, email: f.email.value, situs: f.situs.value });
-      if (!r.ok) { salah.textContent = r.pesan || 'Pendaftaran belum berhasil. Silakan coba lagi.'; salah.hidden = false; tombol.disabled = false; tombol.textContent = 'Daftar'; return; }
-      var a = r.acara || info.acara.filter(function (e) { return e.id_event === f.acara.value; })[0];
-      $isi.innerHTML = '<div class="selesai"><h2>Terima kasih, ' + esc((r.nama || f.nama.value).trim().split(/\s+/)[0]) + '!</h2>' +
-        '<p>Anda sudah terdaftar di <b>' + esc(a ? judulAcara(a) : 'acara kami') + '</b>' + (a ? ',<br><b>' + esc(tanggalLengkap(a.tanggal)) + '</b>, pukul <b>' + esc(jamAcara(a)) + '</b>' + (a.mode === 'Online' ? '.' : (a.lokasi ? '.<br><b>' + esc(a.lokasi) + '</b>' : '.')) : '.') + '</p>' +
+      var id = f.acara.value || pilih;
+      var r = await panggil('daftarTamu', { m: m, id_event: id, nama: f.nama.value, whatsapp: f.whatsapp.value, usaha: f.usaha.value, perusahaan: f.perusahaan.value, kota: f.kota.value, email: f.email.value, situs: f.situs.value });
+      if (!r.ok) { salah.textContent = r.pesan || 'Pendaftaran belum berhasil. Silakan coba lagi.'; salah.hidden = false; tombol.disabled = false; tombol.textContent = 'Daftar sekarang'; return; }
+      var a = r.acara || cariAcara(id);
+      if (pantau) pantau.disconnect();
+      $bilah.classList.add('sembunyi');
+      var baru = document.createElement('div');
+      baru.className = 'selesai'; baru.tabIndex = -1;
+      baru.innerHTML = '<svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#CF2030"/><path d="M14 27l8 8 16-18" fill="none" stroke="#fff" stroke-width="5"/></svg>' +
+        '<h2>Terima kasih, ' + esc((r.nama || f.nama.value).trim().split(/\s+/)[0]) + '!</h2>' +
+        '<p>Anda sudah terdaftar di <b>' + esc(a ? judulAcara(a) : 'acara kami') + '</b>' + (a ? ', ' + esc(tanggalLengkap(a.tanggal)) + ', pukul ' + esc(jamAcara(a)) : '') + '.</p>' +
         '<p>' + esc(pesanSetelahDaftar(a)) + '</p>' +
-        (r.pengundang ? '<p class="kecil">Undangan dari ' + esc(r.pengundang) + '.</p>' : '') + '</div>';
-      window.scrollTo(0, 0);
+        (r.pengundang ? '<p class="kecil">Undangan dari ' + esc(r.pengundang) + '.</p>' : '');
+      f.replaceWith(baru);
+      baru.focus({ preventScroll: true });
+      baru.scrollIntoView({ block: 'center' });
     };
   }
 
+  function gagalBuka(pesan) { tampilPoster(null); $isi.innerHTML = '<h1>Halaman belum bisa dibuka</h1><p>' + esc(pesan || 'Silakan coba lagi sebentar.') + '</p>'; }
   (async function () {
     try {
       if (tiruan) { await muat('../apps-script/Inti.js'); await muat('../web/tiruan.js'); }
       var info = await panggil('infoDaftar', { m: q.get('m') || '' });
-      if (!info.ok) { $isi.innerHTML = '<p>' + esc(info.pesan || 'Halaman belum bisa dibuka. Silakan coba lagi.') + '</p>'; return; }
+      if (!info.ok) { gagalBuka(info.pesan); return; }
       gambarForm(info);
-    } catch (e) { $isi.innerHTML = '<p>Halaman belum bisa dibuka. Silakan coba lagi.</p>'; }
+    } catch (e) { console.error(e); gagalBuka(); }
   })();
 })();
 </script>

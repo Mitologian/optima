@@ -55,6 +55,7 @@ dialog::backdrop { background: rgba(20, 4, 6, .88); }
 h1 { font-size: 38px; margin: 6px 0 12px; text-wrap: balance; }
 h1.panjang { font-size: 30px; line-height: 1.1; }
 .deskripsi p + p { margin-top: 10px; }
+.deskripsi h2 { font-size: 15px; margin: 18px 0 6px; }
 .fakta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; padding: 18px 0; border-block: 1px solid var(--garis); }
 .fakta dt { font-size: 13px; color: var(--abu); }
 .fakta dd { font-weight: 700; line-height: 1.35; }
@@ -144,6 +145,10 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tanggalLengkap(iso) { var d = new Date(iso + 'T00:00:00Z'); return HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
   function judulAcara(e) { return e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'Acara'); }
+  /* Deskripsi khusus per acara, hanya untuk halaman ini (Events.pembuka juga dipakai di teks undangan WhatsApp yang berbahasa Inggris). */
+  var DESKRIPSI = {
+    E0102: 'Awal tahun adalah waktu yang tepat untuk memperkuat jaringan bisnis. Dengarkan wawasan dari para pembicara, berkenalan langsung dengan pemilik bisnis dari berbagai bidang, dan temukan bagaimana jaringan yang kuat bisa membuka peluang usaha sepanjang 2027.'
+  };
   function judulUtama(e) { return e.judul_topik || judulAcara(e); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }
   function tempat(e) { return e.mode === 'Online' ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Lokasi menyusul'); }
@@ -197,12 +202,12 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   function rincianAcara(e) {
     var judul = judulUtama(e), pembicara = daftarPembicara(e);
     var jenis = e.judul_topik ? judulAcara(e) : (e.jenis !== 'BOD' && e.jenis !== 'Other' && e.jenis !== judul ? e.jenis : '');
-    var deskripsi = e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
+    var deskripsi = DESKRIPSI[e.id_event] || e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
     var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? '<br><a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
     function fakta(nama, isi, lebar) { return '<div' + (lebar ? ' class="lebar"' : '') + '><dt>' + nama + '</dt><dd>' + isi + '</dd></div>'; }
     return (jenis ? '<p class="jenis">' + esc(jenis) + '</p>' : '') +
       '<h1' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</h1>' +
-      (deskripsi ? '<div class="deskripsi">' + paragraf(deskripsi) + '</div>' : '') +
+      (deskripsi ? '<div class="deskripsi"><h2>Tentang acara ini</h2>' + paragraf(deskripsi) + '</div>' : '') +
       '<dl class="fakta">' + fakta('Tanggal', esc(tanggalLengkap(e.tanggal))) + fakta('Waktu', esc(jamAcara(e))) +
       fakta('Tempat', esc(tempat(e)) + peta, !e.biaya || e.biaya.length > 20) + (e.biaya ? fakta('Biaya', esc(e.biaya), e.biaya.length > 20) : '') +
       (pembicara.length ? fakta('Pembicara', pembicara.map(esc).join('<br>'), true) : '') + '</dl>';

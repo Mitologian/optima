@@ -31,8 +31,8 @@ var Inti = (function () {
 
   // pengaturan yang boleh diubah LDC dari app, dan tab yang boleh dilihat (tanpa Master dan Akses; keduanya lewat People)
   var PENGATURAN_BISA = ['fase', 'tanggal_mulai', 'tanggal_esm', 'tanggal_core_group', 'tanggal_grand_launch', 'tautan_zoom_cs', 'tautan_zoom_bod', 'zoom_bod_id', 'zoom_bod_kode', 'tautan_form', 'form_entry_pengundang', 'target_founding', 'target_cgt', 'target_launch', 'target_nama_min', 'target_nama_maks', 'target_gold', 'target_driver',
-    'driver_ronde_min', 'driver_hadir_bod', 'driver_undang', 'driver_tamu_hadir', 'driver_konversi', 'driver_lunch', 'driver_aktif_ronde', 'tim_maks'];
-  var PENGATURAN_CONTOH = { tanggal_esm: 'YYYY-MM-DD', tanggal_grand_launch: 'YYYY-MM-DD', tautan_zoom_cs: 'https://...', tautan_zoom_bod: 'https://...', zoom_bod_id: '820 2571 8641', zoom_bod_kode: 'optima', tautan_form: 'https://...', form_entry_pengundang: 'entry.1234567890' };
+    'driver_ronde_min', 'driver_hadir_bod', 'driver_undang', 'driver_tamu_hadir', 'driver_konversi', 'driver_lunch', 'driver_aktif_ronde', 'tim_maks', 'rekening_bank', 'rekening_nomor', 'rekening_nama'];
+  var PENGATURAN_CONTOH = { rekening_bank: 'BCA', tanggal_esm: 'YYYY-MM-DD', tanggal_grand_launch: 'YYYY-MM-DD', tautan_zoom_cs: 'https://...', tautan_zoom_bod: 'https://...', zoom_bod_id: '820 2571 8641', zoom_bod_kode: 'optima', tautan_form: 'https://...', form_entry_pengundang: 'entry.1234567890' };
   var FASE_BOLEH = ['Pembentukan', 'BOD', 'CGT', 'Soft Launch', 'Grand Launch'];
   var TAB_LIHAT = ['Undangan', 'Hadir', 'Events', 'Wawancara', 'Jadwal_CS', 'Responses', 'Butuh', 'Lencana', 'Pengumuman', 'Log'];
 
@@ -336,7 +336,7 @@ var Inti = (function () {
       return {
         id_event: teks(e.id_event), tanggal: isoTanggal(tgl(e.tanggal)), jam_mulai: jamEv(e.jam_mulai), jam_selesai: jamEv(e.jam_selesai),
         nama_acara: teks(e.nama_acara), jenis: teks(e.jenis), mode: teks(e.mode), lokasi: teks(e.lokasi),
-        pembicara: teks(e.pembicara), poster: teks(e.poster), deskripsi: teks(e.deskripsi), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)], buka_tamu: benar(e.buka_tamu)
+        pembicara: teks(e.pembicara), poster: teks(e.poster), deskripsi: teks(e.deskripsi), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)], buka_tamu: benar(e.buka_tamu), perlu_bayar: perluBayar(e)
       };
     }).sort(function (a, b) { return (a.tanggal + a.jam_mulai) < (b.tanggal + b.jam_mulai) ? -1 : 1; });
   }
@@ -740,6 +740,23 @@ var Inti = (function () {
     if (acaraTerlarangTamu(e)) return false;
     return benar(e.buka_tamu);
   }
+  /* Acara tamu onsite dengan biaya: tamu transfer setelah mendaftar, lalu mengunggah bukti. Acara online gratis. */
+  function perluBayar(e) { return teks(e.mode) === 'Onsite' && bukaTamu(e) && !!teks(e.biaya) && !/^(free|gratis)\b/i.test(teks(e.biaya)); }
+  function rekening(k) { var a = k.pengaturan(); return { bank: teks(a.rekening_bank), nomor: teks(a.rekening_nomor), nama: teks(a.rekening_nama) }; }
+  function kodeBayarBaru() { var s = ''; for (var i = 0; i < 24; i++) s += HURUF_AJAK.charAt(Math.floor(Math.random() * HURUF_AJAK.length)); return s; }
+  /* Jenis berkas dibaca dari isinya, bukan dari keterangan pengirim. */
+  function jenisBukti(b64) {
+    return /^\/9j\//.test(b64) ? 'image/jpeg' : /^iVBORw0KGgo/.test(b64) ? 'image/png' : /^UklGR.{6}V0VCU/.test(b64) ? 'image/webp' : /^JVBERi0/.test(b64) ? 'application/pdf' : '';
+  }
+  function undanganDariKodeBayar(k, kode) {
+    var c = teks(kode).toUpperCase();
+    var u = c.length === 24 ? k.undanganAktif().filter(function (x) { return teks(x.kode_bayar) === c; })[0] : null;
+    var ev = u ? k.tab('Events').filter(function (e) { return teks(e.id_event) === teks(u.id_event); })[0] : null;
+    if (!u || !ev) gagal('Link pembayaran tidak dikenali. Silakan hubungi pengundang Anda.');
+    return { u: u, ev: ev };
+  }
+  function dataBayar(k, u, ev) { return { kode: teks(u.kode_bayar), biaya: teks(ev.biaya), rekening: rekening(k), status: teks(u.bayar_status) }; }
+
   /* Acara yang boleh tampil di pilihan Form saat ini: acara terdekat yang belum mulai, dan acara lain dalam 6 hari sesudahnya.
      Jadi pada hari biasa hanya terlihat BOD pagi dan Lunch Networking siang Rabu berikutnya.
      Acara custom yang dibuka untuk tamu (jenis Other, buka_tamu TRUE) tampil selama belum mulai, tidak menunggu jendela 6 hari.
@@ -909,8 +926,8 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2027-01-01.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
-  var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
+  var VERSI_KODE = '2027-01-01.2';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1, infoBayar: 1, unggahBukti: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {
     var kode, ada = {};
@@ -930,6 +947,11 @@ var Inti = (function () {
   function orangDariKodeAjak(k, kode) {
     var c = teks(kode).toUpperCase();
     return c ? k.tab('Master').filter(function (r) { return teks(r.kode_ajak).toUpperCase() === c; })[0] || null : null;
+  }
+  function undanganTamu(k, b) {
+    var u = k.undanganAktif().filter(function (x) { return teks(x.id_orang_calon) === teks(b.id_orang) && teks(x.id_event) === teks(b.id_event); })[0];
+    if (!u) gagal('Registration not found.');
+    return u;
   }
   function batasi(k, kunci, maks, detik) {
     if (k.db.batasi && !k.db.batasi(kunci, maks, detik)) gagal('Terlalu banyak percobaan. Coba lagi beberapa saat lagi.');
@@ -1225,7 +1247,7 @@ var Inti = (function () {
         chapter: teks(k.pengaturan().nama_chapter) || 'Optima',
         pengundang: peng ? teks(peng.nama) : '',
         acara: acaraBerikut(k).filter(function (e) { return e.di_form && bukaTamu(e); }).map(function (e) {
-          return { id_event: e.id_event, tanggal: e.tanggal, jam_mulai: e.jam_mulai, jam_selesai: e.jam_selesai, nama_acara: e.nama_acara, jenis: e.jenis, mode: e.mode, lokasi: e.lokasi, deskripsi: e.deskripsi, pembuka: e.pembuka, judul_topik: e.judul_topik, pembicara: e.pembicara, biaya: e.biaya, tautan_lokasi: e.tautan_lokasi, poster: e.poster };
+          return { id_event: e.id_event, tanggal: e.tanggal, jam_mulai: e.jam_mulai, jam_selesai: e.jam_selesai, nama_acara: e.nama_acara, jenis: e.jenis, mode: e.mode, lokasi: e.lokasi, deskripsi: e.deskripsi, pembuka: e.pembuka, judul_topik: e.judul_topik, pembicara: e.pembicara, biaya: e.biaya, tautan_lokasi: e.tautan_lokasi, poster: e.poster, perlu_bayar: e.perlu_bayar };
         })
       };
     },
@@ -1298,10 +1320,50 @@ var Inti = (function () {
         if (!teks(u.id_pengundang) && peng) ubah.id_pengundang = teks(peng.id_orang);
         if (Object.keys(ubah).length) k.ubah('Undangan', u, ubah);
       } else {
-        k.tambah('Undangan', { id_undangan: idBaru(k.tab('Undangan'), 'id_undangan', 'U', 4), tanggal: k.now.toISOString(), id_pengundang: peng ? teks(peng.id_orang) : '', id_orang_calon: teks(o.id_orang), id_event: ev.id_event, status: 'Terdaftar', sumber: 'daftar' });
+        u = { id_undangan: idBaru(k.tab('Undangan'), 'id_undangan', 'U', 4), tanggal: k.now.toISOString(), id_pengundang: peng ? teks(peng.id_orang) : '', id_orang_calon: teks(o.id_orang), id_event: ev.id_event, status: 'Terdaftar', sumber: 'daftar' };
+        if (ev.perlu_bayar) u.kode_bayar = kodeBayarBaru();
+        k.tambah('Undangan', u);
       }
+      if (ev.perlu_bayar && !teks(u.kode_bayar)) k.ubah('Undangan', u, { kode_bayar: kodeBayarBaru() });
       k.log('daftarTamu', namaDepan(o) + ' ke ' + ev.nama_acara + ' ' + ev.tanggal + (peng ? ', diajak ' + namaDepan(peng) : ', tanpa pengundang'));
-      return { terdaftar: true, nama: nama, pengundang: peng ? teks(peng.nama) : '', acara: { tanggal: ev.tanggal, jam_mulai: ev.jam_mulai, jam_selesai: ev.jam_selesai, nama_acara: ev.nama_acara, jenis: ev.jenis, mode: ev.mode, lokasi: ev.lokasi } };
+      return { terdaftar: true, nama: nama, bayar: ev.perlu_bayar ? dataBayar(k, u, ev) : null, pengundang: peng ? teks(peng.nama) : '', acara: { tanggal: ev.tanggal, jam_mulai: ev.jam_mulai, jam_selesai: ev.jam_selesai, nama_acara: ev.nama_acara, jenis: ev.jenis, mode: ev.mode, lokasi: ev.lokasi } };
+    },
+
+    /* ---------- pembayaran acara onsite (publik, lewat kode bayar pribadi tamu) ---------- */
+    infoBayar: function (k, b) {
+      var x = undanganDariKodeBayar(k, b.b), ev = x.ev;
+      return { nama: namaDepan(k.orang(x.u.id_orang_calon)), bayar: dataBayar(k, x.u, ev),
+        acara: { id_event: teks(ev.id_event), tanggal: isoTanggal(tgl(ev.tanggal)), jam_mulai: jamEv(ev.jam_mulai), jam_selesai: jamEv(ev.jam_selesai), nama_acara: teks(ev.nama_acara), jenis: teks(ev.jenis), mode: teks(ev.mode), lokasi: teks(ev.lokasi), pembicara: teks(ev.pembicara), poster: teks(ev.poster), judul_topik: teks(ev.judul_topik), biaya: teks(ev.biaya) } };
+    },
+    unggahBukti: function (k, b) {
+      var x = undanganDariKodeBayar(k, b.b), isi = teks(b.data);
+      if (teks(x.u.bayar_status) === 'Lunas') gagal('Pembayaran ini sudah dikonfirmasi. Tidak perlu mengunggah lagi.');
+      if (isi.length > 7000000) gagal('Berkas terlalu besar. Maksimal 5 MB.');
+      var mime = jenisBukti(isi);
+      if (!mime || !/^[A-Za-z0-9+\/]+={0,2}$/.test(isi)) gagal('Mohon unggah foto (JPG, PNG) atau PDF.');
+      batasi(k, 'bukti_' + teks(x.u.kode_bayar), 6, 3600);
+      batasi(k, 'bukti_semua', 150, 3600);
+      var o = k.orang(x.u.id_orang_calon);
+      var url = k.db.simpanBukti(teks(x.ev.id_event) + ' ' + teks(x.u.id_undangan) + ' ' + (o ? teks(o.nama).replace(/[^\w .-]/g, '') : '') + '.' + { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[mime], mime, isi);
+      k.ubah('Undangan', x.u, { bukti_bayar: url, bayar_status: 'Menunggu', bayar_waktu: k.now.toISOString(), bayar_oleh: '' });
+      k.log('unggahBukti', namaDepan(o) + ' untuk ' + teks(x.ev.id_event));
+      return { status: 'Menunggu' };
+    },
+    /* LT dan LDC melihat bukti di dalam app. Berkasnya tetap privat di Drive pemilik app. */
+    lihatBukti: function (k, b) {
+      wajibLT(k);
+      var u = undanganTamu(k, b);
+      if (!teks(u.bukti_bayar)) gagal('No payment proof yet.');
+      return k.db.bacaBukti(teks(u.bukti_bayar));
+    },
+    tandaiBayar: function (k, b) {
+      wajibLT(k);
+      var u = undanganTamu(k, b), st = teks(b.status);
+      if (['', 'Lunas', 'Ditolak'].indexOf(st) < 0) gagal('Unknown status.');
+      if (!st && teks(u.bukti_bayar)) st = 'Menunggu';
+      k.ubah('Undangan', u, { bayar_status: st, bayar_oleh: st === 'Lunas' || st === 'Ditolak' ? k.saya.id_orang : '' });
+      k.log('tandaiBayar', namaDepan(k.orang(u.id_orang_calon)) + ' di ' + teks(u.id_event) + ': ' + (st || 'belum bayar'));
+      return { status: st };
     },
 
     /* Pemilik nama (yang mendaftarkannya) atau LT memperbaiki nama, nomor WhatsApp, dan jenis usaha calon. */
@@ -1424,6 +1486,7 @@ var Inti = (function () {
         sudah[o.id_orang] = true;
         var peng = teks(u.id_pengundang) ? k.orang(u.id_pengundang) : null;
         orang.push({ id_orang: teks(o.id_orang), nama: teks(o.nama), peran: 'Visitor', pengundang: namaDepan(peng), pengundang_lengkap: peng ? teks(peng.nama) : '', whatsapp: teks(o.whatsapp_norm), status: teks(u.status), hadir: !!hadir[teks(o.id_orang)],
+          bayar: perluBayar(ev) ? { status: teks(u.bayar_status), bukti: !!teks(u.bukti_bayar), waktu: teks(u.bayar_waktu), oleh: teks(u.bayar_oleh) ? namaDepan(k.orang(teks(u.bayar_oleh))) : '', kode: teks(u.kode_bayar) } : null,
           konfirmasi: teks(u.konfirmasi_waktu) ? { oleh: namaDepan(k.orang(teks(u.konfirmasi_oleh))), waktu: teks(u.konfirmasi_waktu), lama: teks(u.konfirmasi_acara) !== (isoTanggal(tgl(ev.tanggal)) + ' ' + jamEv(ev.jam_mulai)) } : null });
       });
       k.tab('Master').forEach(function (r) {
@@ -1433,7 +1496,7 @@ var Inti = (function () {
           orang.push({ id_orang: teks(r.id_orang), nama: namaTampil(r), peran: kat === 'LDC' ? 'LDC' : kat === 'LT' ? 'LT' : 'Anggota', pengundang: '', hadir: !!hadir[teks(r.id_orang)] });
         }
       });
-      return { acara: { id_event: idEv, nama_acara: teks(ev.nama_acara), jenis: teks(ev.jenis), mode: teks(ev.mode), lokasi: teks(ev.lokasi), tautan_lokasi: teks(ev.tautan_lokasi), jam_mulai: jamEv(ev.jam_mulai), jam_selesai: jamEv(ev.jam_selesai), tanggal: tgl(ev.tanggal) ? isoTanggal(tgl(ev.tanggal)) : '' }, orang: orang };
+      return { acara: { biaya: teks(ev.biaya), perlu_bayar: perluBayar(ev), rekening: perluBayar(ev) ? rekening(k) : null, id_event: idEv, nama_acara: teks(ev.nama_acara), jenis: teks(ev.jenis), mode: teks(ev.mode), lokasi: teks(ev.lokasi), tautan_lokasi: teks(ev.tautan_lokasi), jam_mulai: jamEv(ev.jam_mulai), jam_selesai: jamEv(ev.jam_selesai), tanggal: tgl(ev.tanggal) ? isoTanggal(tgl(ev.tanggal)) : '' }, orang: orang };
     },
 
     checkin: function (k, b) {
@@ -2056,6 +2119,8 @@ var Inti = (function () {
         if (!m) gagal('Use the form field code, like entry.1234567890.');
         nilai = 'entry.' + m[1];
       }
+      if (kunci === 'rekening_nomor' && nilai && !/^[\d .-]{5,30}$/.test(nilai)) gagal('Use digits only for the account number.');
+      if (/^rekening_/.test(kunci) && nilai.length > 60) gagal('That value is too long.');
       if (/^zoom_bod_/.test(kunci) && nilai.length > 40) gagal('That value is too long.');
       var baris = k.tab('Pengaturan').filter(function (r) { return teks(r.kunci) === kunci; })[0];
       if (baris) k.ubah('Pengaturan', baris, { nilai: nilai });
@@ -2252,7 +2317,7 @@ var Inti = (function () {
         hari_ini: isoTanggal(k.now),
         acara: k.tab('Events').filter(function (e) {
           var t = tgl(e.tanggal);
-          return t && teks(e.status) !== 'Batal' && isoTanggal(t) >= dari && isoTanggal(t) <= sampai;
+          return t && teks(e.status) !== 'Batal' && isoTanggal(t) >= dari && (isoTanggal(t) <= sampai || (perluBayar(e) && benar(e.tampil_di_form)));   // acara berbayar yang sudah dibuka: bukti transfer bisa dicek lebih awal
         }).map(function (e) {
           return { id_event: teks(e.id_event), tanggal: isoTanggal(tgl(e.tanggal)), jam_mulai: jamEv(e.jam_mulai), jam_selesai: jamEv(e.jam_selesai), nama_acara: teks(e.nama_acara), jenis: teks(e.jenis), hadir: jumlah[teks(e.id_event)] || 0 };
         }).sort(function (a, b) { return (a.tanggal + a.jam_mulai) < (b.tanggal + b.jam_mulai) ? -1 : 1; })
@@ -2495,7 +2560,7 @@ var Inti = (function () {
     }
   };
 
-  var TANPA_LOG = { infoDaftar: 1, cariPengundang: 1, masuk: 1, kursi: 1, kursiDetail: 1, acara: 1, usulanSaya: 1, undanganSaya: 1, papan: 1, calonSaya: 1, regroup: 1, daftarHadir: 1, anggota: 1, ringkas: 1, tamuPekanIni: 1, jadwalCS: 1, daftarAnggota: 1, slotCS: 1, pengumuman: 1, perluCek: 1, riwayatRonde: 1, kandidatDriver: 1, kontak: 1, orangSemua: 1, orangDetail: 1, acaraCheckin: 1, timPapan: 1, timDaftar: 1, bacaPengaturan: 1, lihatTab: 1 };
+  var TANPA_LOG = { infoBayar: 1, lihatBukti: 1, infoDaftar: 1, cariPengundang: 1, masuk: 1, kursi: 1, kursiDetail: 1, acara: 1, usulanSaya: 1, undanganSaya: 1, papan: 1, calonSaya: 1, regroup: 1, daftarHadir: 1, anggota: 1, ringkas: 1, tamuPekanIni: 1, jadwalCS: 1, daftarAnggota: 1, slotCS: 1, pengumuman: 1, perluCek: 1, riwayatRonde: 1, kandidatDriver: 1, kontak: 1, orangSemua: 1, orangDetail: 1, acaraCheckin: 1, timPapan: 1, timDaftar: 1, bacaPengaturan: 1, lihatTab: 1 };
 
   /* Titik masuk tunggal. db = adaptor; badan = objek dari JSON. */
   function jalankan(db, badan, sekarang) {
@@ -2558,14 +2623,14 @@ var Inti = (function () {
         if (tahap === 'Coffee_Scheduled' && teks(o.jadwal_cs)) status += ' (' + teks(o.jadwal_cs).replace('T', ' ').slice(0, 16) + ' UTC)';
         var peng = u && teks(u.id_pengundang) ? nama(u.id_pengundang) : nama(o.diajukan_oleh);
         visitor.push([teks(o.nama), teks(o.perusahaan), bidang || (kursi[teks(o.id_kursi)] || ''), wa, teks(o.email), peng, lengkapSponsor(o.sponsor_rencana) || (peng ? peng + ' (pengundang)' : ''), status,
-          ev ? tanggalPendekSheet(ev.tanggal) + ' ' + (teks(ev.jenis) === 'BOD' ? 'BOD' : teks(ev.nama_acara)) : '', u && teks(u.konfirmasi_oleh) ? 'Sudah (' + nama(u.konfirmasi_oleh) + ')' : '', teks(o.sumber)]);
+          ev ? tanggalPendekSheet(ev.tanggal) + ' ' + (teks(ev.jenis) === 'BOD' ? 'BOD' : teks(ev.nama_acara)) : '', u && teks(u.konfirmasi_oleh) ? 'Sudah (' + nama(u.konfirmasi_oleh) + ')' : '', ev && perluBayar(ev) && teks(u.status) !== 'Diundang' ? ({ Lunas: 'Lunas', Menunggu: 'Bukti perlu dicek', Ditolak: 'Bukti ditolak' }[teks(u.bayar_status)] || 'Belum bayar') : '', teks(o.sumber)]);
       }
     });
     tim.sort(urut); member.sort(urut); visitor.sort(urut);
     return {
       tim: { tab: 'Tim Peluncuran', kolom: ['Nama lengkap', 'Peran', 'WhatsApp', 'Email', 'Nama bisnis', 'Bidang bisnis', 'Kode akses', 'Masuk'], baris: tim },
       member: { tab: 'Member', kolom: ['Nama lengkap', 'Nama bisnis', 'Bidang bisnis', 'Seat', 'WhatsApp', 'Email', 'Sponsor', 'Kode akses', 'Jenis', 'Tim', 'Bergabung'], baris: member },
-      visitor: { tab: 'Visitor', kolom: ['Nama lengkap', 'Nama bisnis', 'Bidang bisnis', 'WhatsApp', 'Email', 'Diundang oleh', 'Sponsor', 'Status sekarang', 'Acara', 'Konfirmasi H-1', 'Sumber'], baris: visitor }
+      visitor: { tab: 'Visitor', kolom: ['Nama lengkap', 'Nama bisnis', 'Bidang bisnis', 'WhatsApp', 'Email', 'Diundang oleh', 'Sponsor', 'Status sekarang', 'Acara', 'Konfirmasi H-1', 'Pembayaran', 'Sumber'], baris: visitor }
     };
   }
 

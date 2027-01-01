@@ -111,11 +111,11 @@ function barisVar(t, nama) {
 
   // ---------- 5. Pesan aplikasi: konfirmasi dan undangan ----------
   const app = fs.readFileSync(path.join(akar, 'web/app.js'), 'utf8');
-  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'pesanKonfirmasi', 'pesanUndanganAcara']
+  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'biayaAcara', 'judulLunch', 'tautanBayar', 'caraBayar', 'pesanKonfirmasi', 'pesanUndanganAcara']
     .map(n => potong(app, n)).join('\n') + '\n' +
-    ['HARI_ID', 'BULAN_ID', 'HARI_EN', 'BULAN_EN', 'PEMBUKA_BOD', 'PEMBUKA_LUNCH'].map(n => barisVar(app, n)).join('\n') +
+    ['HARI_ID', 'BULAN_ID', 'HARI_EN', 'BULAN_EN', 'PEMBUKA_BOD', 'PEMBUKA_LUNCH', 'ONLINE_GRATIS'].map(n => barisVar(app, n)).join('\n') +
     '\nthis.pesanKonfirmasi = pesanKonfirmasi; this.pesanUndanganAcara = pesanUndanganAcara;';
-  const ctxApp = { S: { atur: { nama_chapter: 'Optima', tautan_zoom_bod: 'https://zoom.us/j/123', zoom_bod_id: '123', zoom_bod_kode: 'abc' }, profil: { nama: 'Agung Pratama', usaha: 'Notary Office' } },
+  const ctxApp = { URL, location: { href: "https://mitologian.github.io/optima/web/" }, Api: { tiruan: false }, S: { atur: { nama_chapter: 'Optima', tautan_zoom_bod: 'https://zoom.us/j/123', zoom_bod_id: '123', zoom_bod_kode: 'abc' }, profil: { nama: 'Agung Pratama', usaha: 'Notary Office' } },
     isLDC: () => false, salamSekarang: () => ({ id: 'pagi', en: 'morning' }) };
   vm.createContext(ctxApp);
   vm.runInContext(potongan, ctxApp);
@@ -131,6 +131,14 @@ function barisVar(t, nama) {
   const undCustom = ctxApp.pesanUndanganAcara(evCustom, 'https://mitologian.github.io/optima/daftar/?m=X');
   cek('undangan acara custom memakai nama acaranya', /Offline Networking Night/.test(undCustom) && !/Lunch Networking/.test(undCustom), undCustom);
   cek('undangan acara custom menyebut tempat dan peta, tanpa Zoom', /Jambuluwuk/.test(undCustom) && /maps\.app\.goo\.gl/.test(undCustom) && !/Zoom/i.test(undCustom));
+
+  const lunchKhusus = { jenis: 'Lunch Networking', nama_acara: 'Start Your 2027 with Strong Business Network', tanggal: '2027-01-27', jam_mulai: '12:00', jam_selesai: '14:00', mode: 'Onsite', lokasi: 'Jambuluwuk', biaya: 'Rp. 175.000,-', perlu_bayar: true };
+  const undLunch = ctxApp.pesanUndanganAcara(lunchKhusus, 'https://x.id');
+  cek('undangan lunch memuat judul khusus, biaya, dan cara bayar', /Strong Business Network/.test(undLunch) && /Rp\. 175\.000,-/.test(undLunch) && /transfer proof/.test(undLunch), undLunch);
+  cek('undangan lunch biasa tanpa judul ganda dan tanpa cara bayar', !/📣|💳/.test(ctxApp.pesanUndanganAcara(Object.assign({}, lunchKhusus, { nama_acara: 'Lunch Networking', biaya: '', perlu_bayar: false }), 'https://x.id')));
+  cek('undangan online tertulis gratis', /Free, Limited Seat, Invitation Only/.test(ctxApp.pesanUndanganAcara({ jenis: 'BOD', nama_acara: 'Wednesday BOD', tanggal: '2027-04-07', jam_mulai: '07:30', jam_selesai: '09:30', mode: 'Online', lokasi: 'Zoom' }, 'https://x.id')));
+  const tamuBayar = s => ctxApp.pesanKonfirmasi({ nama: 'Siti', pengundang_lengkap: 'Budi', bayar: { status: s, kode: 'ABC' } }, Object.assign({ rekening: { bank: 'Bank Uji', nomor: '000111', nama: 'Uji' } }, lunchKhusus));
+  cek('pengingat H-1 menagih yang belum bayar saja', /000111/.test(tamuBayar('')) && !/000111/.test(tamuBayar('Lunas')));
 
   // ---------- 6. Form tambah dan edit acara punya centang "Open for guest registration"; di edit hanya LDC ----------
   cek('form tambah acara punya centang', /Open for guest registration/.test(app) && /l-buka/.test(app));

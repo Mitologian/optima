@@ -197,6 +197,8 @@ var Tiruan = (function () {
       simpanLokal();
     },
     hapus: function (nama, obj) { data[nama] = (data[nama] || []).filter(function (r) { return r !== obj; }); simpanLokal(); },
+    simpanBukti: function (nama, mime, b64) { var id = 'tiruan:' + Date.now(); (data._bukti = data._bukti || {})[id] = { jenis: mime, data: b64 }; simpanLokal(); return id; },
+    bacaBukti: function (id) { return (data._bukti || {})[id]; },
     terkunci: function () { return false; },
     catatGagal: function () {}
   };

@@ -59,6 +59,7 @@ h1.panjang { font-size: 30px; line-height: 1.1; }
 .fakta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0; padding: 18px 0; border-block: 1px solid var(--garis); }
 .fakta dt { font-size: 13px; color: var(--abu); }
 .fakta dd { font-weight: 700; line-height: 1.35; }
+.fakta small { display: block; font-size: 13.5px; font-weight: 400; color: var(--abu); }
 .fakta .lebar { grid-column: 1 / -1; }
 .undang { margin-top: 4px; }
 h2 { font-size: 22px; margin: 30px 0 14px; }
@@ -102,6 +103,19 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
 .selesai svg { display: block; width: 52px; height: 52px; margin-bottom: 16px; }
 .selesai h2 { font-size: 30px; margin: 0 0 10px; }
 .selesai p + p { margin-top: 10px; }
+
+.bayar { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--garis); }
+.bayar h2 { font-size: 22px; margin: 0 0 10px; }
+.bayar .fakta { margin: 16px 0; }
+.bayar .nomor { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bayar .nomor b { font-size: 20px; }
+.salin { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--merah); border-radius: var(--r); background: #fff; color: var(--merah); font-weight: 700; cursor: pointer; }
+.berkas { position: relative; display: block; padding: 16px; margin: 16px 0 12px; border: 1.5px dashed #B9B3B3; border-radius: var(--r); text-align: center; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.berkas input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.berkas:focus-within { outline: 3px solid var(--merah); outline-offset: 2px; }
+.berkas small { display: block; font-weight: 400; color: var(--abu); }
+.nanti { margin-top: 16px; }
+.nanti .salin { margin-top: 10px; }
 
 @media (min-width: 900px) {
   .halaman { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
@@ -149,6 +163,8 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   var DESKRIPSI = {
     E0102: 'Mengawali tahun dengan jaringan bisnis yang kuat bisa menentukan keberhasilan bisnis Anda di 2027.\n\nHadir dan berkenalan langsung dengan Ryan Kristo Muljono, CEO ToffeeDev, dan Mella Purwanaika, Owner Jambuluwuk Hotels & Resorts. Dengarkan wawasan dan tips networking dari keduanya, lalu perluas jaringan Anda bersama pemilik bisnis dari berbagai bidang.'
   };
+  /* Acara online gratis dengan kursi terbatas; acara onsite memakai biaya yang diisi di app. */
+  function biayaAcara(e) { return e.biaya || (e.mode === 'Online' ? 'Free, Limited Seat, Invitation Only' : ''); }
   function judulUtama(e) { return e.judul_topik || judulAcara(e); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }
   function tempat(e) { return e.mode === 'Online' ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Lokasi menyusul'); }
@@ -185,7 +201,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
     var merah = !!e && e.mode === 'Online', judul = e ? judulUtama(e) : 'BNI Optima Chapter';
     return '<div class="poster pengganti"><div class="ganti' + (merah ? ' merah' : '') + '"><div class="ganti-isi"><img src="logo-' + (merah ? 'white' : 'red') + '.png" alt="BNI Optima">' +
       '<b' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</b>' +
-      (e ? '<em>' + esc(daftarPembicara(e).concat('', tanggalLengkap(e.tanggal), jamAcara(e), tempat(e)).join('\n').trim()) + '</em>' : '') + '</div></div></div>';
+      (e ? '<em>' + esc(daftarPembicara(e).concat('', tanggalLengkap(e.tanggal), jamAcara(e), tempat(e), biayaAcara(e)).join('\n').trim()) + '</em>' : '') + '</div></div></div>';
   }
   function tampilPoster(e) {
     document.body.classList.toggle('online', !!e && e.mode === 'Online');
@@ -204,13 +220,84 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
     var jenis = e.judul_topik ? judulAcara(e) : (e.jenis !== 'BOD' && e.jenis !== 'Other' && e.jenis !== judul ? e.jenis : '');
     var deskripsi = e.deskripsi || DESKRIPSI[e.id_event] || e.pembuka || (e.jenis === 'BOD' ? DEFAULT_BOD : e.jenis === 'Lunch Networking' ? DEFAULT_LUNCH : '');
     var peta = e.mode !== 'Online' && /^https:\/\//i.test(e.tautan_lokasi || '') ? '<br><a href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Buka peta</a>' : '';
+    var biaya = biayaAcara(e), lebarBiaya = !!e.perlu_bayar || biaya.length > 20;
     function fakta(nama, isi, lebar) { return '<div' + (lebar ? ' class="lebar"' : '') + '><dt>' + nama + '</dt><dd>' + isi + '</dd></div>'; }
     return (jenis ? '<p class="jenis">' + esc(jenis) + '</p>' : '') +
       '<h1' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</h1>' +
       (deskripsi ? '<div class="deskripsi"><h2>Tentang acara ini</h2>' + paragraf(deskripsi) + '</div>' : '') +
       '<dl class="fakta">' + fakta('Tanggal', esc(tanggalLengkap(e.tanggal))) + fakta('Waktu', esc(jamAcara(e))) +
-      fakta('Tempat', esc(tempat(e)) + peta, !e.biaya || e.biaya.length > 20) + (e.biaya ? fakta('Biaya', esc(e.biaya), e.biaya.length > 20) : '') +
+      fakta('Tempat', esc(tempat(e)) + peta, !biaya || lebarBiaya) + (biaya ? fakta('Biaya', esc(biaya) + (e.perlu_bayar ? '<small>Transfer setelah mendaftar, lalu unggah buktinya di halaman ini.</small>' : ''), lebarBiaya) : '') +
       (pembicara.length ? fakta('Pembicara', pembicara.map(esc).join('<br>'), true) : '') + '</dl>';
+  }
+
+  /* ---------- pembayaran acara onsite: info transfer dan unggah bukti ---------- */
+  function keBase64(berkas) { return new Promise(function (ok, gagal) { var b = new FileReader(); b.onload = function () { ok(String(b.result).split(',')[1] || ''); }; b.onerror = gagal; b.readAsDataURL(berkas); }); }
+  /* Foto dikecilkan dulu di HP supaya cepat terkirim. PDF dan foto yang tidak bisa dibaca dikirim apa adanya. */
+  async function siapkanBerkas(berkas) {
+    if (/^image\//.test(berkas.type)) {
+      var url = URL.createObjectURL(berkas);
+      try {
+        var img = await new Promise(function (ok, gagal) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = gagal; i.src = url; });
+        var skala = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * skala)); c.height = Math.max(1, Math.round(img.naturalHeight * skala));
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', .86).split(',')[1];
+      } catch (e) { /* kirim apa adanya */ } finally { URL.revokeObjectURL(url); }
+    }
+    return keBase64(berkas);
+  }
+  function tautanBayar(kode) { var u = new URL(location.pathname, location.href); u.searchParams.set('b', kode); if (q.get('tiruan') === '1') u.searchParams.set('tiruan', '1'); return u.href; }
+  function pasangSalin(tombol, teks) {
+    var asli = tombol.textContent;
+    tombol.onclick = async function () {
+      try { await navigator.clipboard.writeText(teks); }
+      catch (e) { var t = document.createElement('textarea'); t.value = teks; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      tombol.textContent = 'Tersalin'; setTimeout(function () { tombol.textContent = asli; }, 1600);
+    };
+  }
+  function panelBayar(el, b) {
+    var R = b.rekening || {};
+    if (b.status === 'Lunas' || b.status === 'Menunggu') {
+      el.innerHTML = '<h2>' + (b.status === 'Lunas' ? 'Pembayaran sudah kami terima' : 'Bukti transfer sudah terkirim') + '</h2><p>' + (b.status === 'Lunas' ? 'Kursi Anda sudah aman. Sampai bertemu di acara.' : 'Tim kami akan mengecek pembayaran Anda dan mengabari lewat WhatsApp.') + '</p>' +
+        (b.status === 'Menunggu' ? '<button class="salin nanti" type="button">Ganti bukti transfer</button>' : '');
+      var g = el.querySelector('button'); if (g) g.onclick = function () { panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: '' }); };
+      return;
+    }
+    el.innerHTML = '<h2>Selesaikan pembayaran</h2>' + (b.status === 'Ditolak' ? '<p class="salah">Bukti sebelumnya belum bisa dikonfirmasi. Mohon unggah kembali.</p>' : '<p>Transfer biaya acara, lalu unggah buktinya di sini.</p>') +
+      '<dl class="fakta"><div class="lebar"><dt>Biaya</dt><dd>' + esc(b.biaya) + '</dd></div>' +
+      (R.nomor ? '<div class="lebar"><dt>Transfer ke</dt><dd>' + (R.bank ? esc(R.bank) : '') + '<span class="nomor"><b>' + esc(R.nomor) + '</b><button class="salin" type="button" id="s-rek">Salin</button></span>' + (R.nama ? 'a.n. ' + esc(R.nama) : '') + '</dd></div>'
+        : '<div class="lebar"><dt>Transfer ke</dt><dd>Nomor rekening akan kami kirim lewat WhatsApp.</dd></div>') + '</dl>' +
+      '<label class="berkas"><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><span>Pilih bukti transfer</span><small>Foto, screenshot, atau PDF, maksimal 5 MB</small></label>' +
+      '<p class="salah" role="alert" hidden></p><button class="tombol" type="button" id="b-unggah" disabled>Unggah bukti transfer</button>' +
+      '<div class="nanti"><p class="kecil">Belum sempat transfer? Simpan link ini untuk mengunggah bukti nanti.</p><button class="salin" type="button" id="s-link">Salin link pembayaran</button></div>';
+    if (R.nomor) pasangSalin(el.querySelector('#s-rek'), R.nomor.replace(/\D/g, ''));
+    pasangSalin(el.querySelector('#s-link'), tautanBayar(b.kode));
+    var input = el.querySelector('input'), kirim = el.querySelector('#b-unggah'), salah = el.querySelector('[role=alert]');
+    function keluhan(t) { salah.textContent = t; salah.hidden = !t; }
+    input.onchange = function () {
+      var x = input.files[0]; keluhan('');
+      el.querySelector('.berkas span').textContent = x ? x.name : 'Pilih bukti transfer';
+      kirim.disabled = !x;
+    };
+    kirim.onclick = async function () {
+      var x = input.files[0]; if (!x) return;
+      kirim.disabled = true; input.disabled = true; kirim.textContent = 'Mengunggah...'; keluhan('');
+      var r;
+      try {
+        var data = await siapkanBerkas(x);
+        r = data.length > 7000000 ? { ok: false, pesan: 'Berkas terlalu besar. Maksimal 5 MB.' } : await panggil('unggahBukti', { b: b.kode, data: data });
+      } catch (e) { r = { ok: false, pesan: 'Berkas tidak bisa dibaca. Silakan pilih berkas lain.' }; }
+      if (!r.ok) { keluhan(/^Server error/.test(r.pesan || '') ? 'Bukti belum terkirim. Silakan coba lagi.' : r.pesan || 'Bukti belum terkirim. Silakan coba lagi.'); kirim.disabled = false; input.disabled = false; kirim.textContent = 'Unggah bukti transfer'; return; }
+      panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: r.status });
+      el.scrollIntoView({ block: 'center' });
+    };
+  }
+  /* Halaman pembayaran dari link pribadi (?b=kode). */
+  function gambarBayar(r) {
+    var a = r.acara;
+    tampilPoster(a);
+    $isi.innerHTML = '<p class="jenis">Halo, ' + esc(r.nama) + '</p><h1' + (judulUtama(a).length > 28 ? ' class="panjang"' : '') + '>' + esc(judulUtama(a)) + '</h1><p>' + esc(tanggalLengkap(a.tanggal) + ', ' + jamAcara(a)) + '<br>' + esc(tempat(a)) + '</p><section class="bayar"></section>';
+    panelBayar($isi.querySelector('.bayar'), r.bayar);
   }
 
   function gambarForm(info) {
@@ -313,8 +400,9 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
         '<p>' + esc(pesanSetelahDaftar(a)) + '</p>' +
         (r.pengundang ? '<p class="kecil">Undangan dari ' + esc(r.pengundang) + '.</p>' : '');
       f.replaceWith(baru);
+      if (r.bayar) { var kotak = document.createElement('section'); kotak.className = 'bayar'; baru.appendChild(kotak); panelBayar(kotak, r.bayar); }
       baru.focus({ preventScroll: true });
-      baru.scrollIntoView({ block: 'center' });
+      baru.scrollIntoView({ block: r.bayar ? 'start' : 'center' });
     };
   }
 
@@ -322,6 +410,11 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   (async function () {
     try {
       if (tiruan) { await muat('../apps-script/Inti.js'); await muat('../web/tiruan.js'); }
+      if (q.get('b')) {
+        var by = await panggil('infoBayar', { b: q.get('b') });
+        if (by.ok) gambarBayar(by); else gagalBuka(by.pesan);
+        return;
+      }
       var info = await panggil('infoDaftar', { m: q.get('m') || '' });
       if (!info.ok) { gagalBuka(info.pesan); return; }
       gambarForm(info);

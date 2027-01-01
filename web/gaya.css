@@ -585,7 +585,7 @@ li.tonggak .utama b { color: var(--merah); }
 .tur-jalan .nav { z-index: 41; }
 .tur-jalan .nav a:not(.tur-ikon) { opacity: .7; background: none; color: var(--nav-teks); }
 .nav a.tur-ikon { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--merah); }
-.nav a.tur-ikon.singgah { background: var(--merah); color: #fff; animation: ketuk-ikon .55s ease-in-out 2; }
+.nav a.tur-ikon.singgah { background: var(--merah); color: #fff; animation: ketuk-ikon .6s ease-in-out 3; }
 @keyframes ketuk-ikon { 50% { transform: translateY(-5px) scale(1.12); box-shadow: 0 0 0 2px #fff, 0 0 0 9px rgba(200, 16, 46, .35); } }
 
 /* ---------- pilihan bahasa ---------- */

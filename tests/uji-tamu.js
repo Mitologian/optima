@@ -111,7 +111,7 @@ function barisVar(t, nama) {
 
   // ---------- 5. Pesan aplikasi: konfirmasi dan undangan ----------
   const app = fs.readFileSync(path.join(akar, 'web/app.js'), 'utf8');
-  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'biayaAcara', 'judulLunch', 'batasBayar', 'pesanBayar', 'tautanBayar', 'caraBayar', 'pesanKonfirmasi', 'pesanUndanganAcara']
+  const potongan = ['wib', 'tglID', 'tglIDPenuh', 'selisihHari', 'jamEn', 'rentangJamEn', 'tglEnPenuh', 'namaAcara', 'biayaAcara', 'judulLunch', 'batasBayar', 'judulTamu', 'pesanBayar', 'tautanBayar', 'caraBayar', 'pesanKonfirmasi', 'pesanUndanganAcara']
     .map(n => potong(app, n)).join('\n') + '\n' +
     ['HARI_ID', 'BULAN_ID', 'HARI_EN', 'BULAN_EN', 'PEMBUKA_BOD', 'PEMBUKA_LUNCH', 'ONLINE_GRATIS'].map(n => barisVar(app, n)).join('\n') +
     '\nthis.pesanKonfirmasi = pesanKonfirmasi; this.pesanUndanganAcara = pesanUndanganAcara; this.batasBayar = batasBayar; this.pesanBayar = pesanBayar;';
@@ -141,7 +141,8 @@ function barisVar(t, nama) {
   cek('batas bayar H-2', ctxApp.batasBayar(tanggalDepan(10)) === tanggalDepan(8) && ctxApp.batasBayar(tanggalDepan(2)) === tanggalDepan(0) && ctxApp.batasBayar(tanggalDepan(1)) === '');
   cek('undangan dan pengingat memuat batas, atau segera bila lewat', /received, by \w+/.test(ctxApp.pesanUndanganAcara(acaraPada(10), 'x')) && /received\./.test(ctxApp.pesanUndanganAcara(acaraPada(1), 'x')) && /paling lambat \*/.test(ctxApp.pesanBayar(belum, acaraPada(10))) && /berikut segera\./.test(ctxApp.pesanBayar(belum, acaraPada(1))));
   const tamuBayar = s => ctxApp.pesanKonfirmasi({ nama: 'Siti', pengundang_lengkap: 'Budi', bayar: { status: s, kode: 'ABC' } }, Object.assign({ rekening: { bank: 'Bank Uji', nomor: '000111', nama: 'Uji' } }, lunchKhusus));
-  cek('konfirmasi tamu lunas menyebut pembayaran diterima', /terkonfirmasi dan pembayaran sudah kami terima\. Terima kasih\. Anda diundang oleh teman Anda, \*Budi\*\./.test(tamuBayar('Lunas')) && !/pembayaran sudah/.test(tamuBayar('')) && !/pembayaran sudah/.test(tamuBayar('Menunggu')));
+  cek('konfirmasi tamu lunas menyebut pembayaran diterima', /terkonfirmasi dan pembayaran sudah kami terima\. Terima kasih\.\n\nAnda diundang oleh teman Anda, \*Budi\*\./.test(tamuBayar('Lunas')) && !/pembayaran sudah/.test(tamuBayar('')) && !/pembayaran sudah/.test(tamuBayar('Menunggu')));
+  cek('judul di konfirmasi lunas mengikuti acaranya', /\*Judul Lain\*/.test(ctxApp.pesanKonfirmasi({ nama: 'Siti', bayar: { status: 'Lunas' } }, Object.assign({}, lunchKhusus, { nama_acara: 'Judul Lain' }))) && /\*Topik BOD\*/.test(ctxApp.pesanKonfirmasi({ nama: 'Siti', bayar: { status: 'Lunas' } }, Object.assign({}, lunchKhusus, { jenis: 'BOD', judul_topik: 'Topik BOD' }))));
   cek('pengingat H-1 menagih yang belum bayar saja', /000111/.test(tamuBayar('')) && !/000111/.test(tamuBayar('Lunas')));
 
   // ---------- 6. Form tambah dan edit acara punya centang "Open for guest registration"; di edit hanya LDC ----------

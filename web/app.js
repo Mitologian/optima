@@ -2264,15 +2264,18 @@
   async function subRabu(w) {
     var ac = await api('acaraCheckin');
     if (!ac.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(ac.pesan) + '</p>'; return; }
-    var daftarAc = ac.acara || [];
+    // Coffee session diadakan sewaktu-waktu mengikuti calon, jadi tanpa absen
+    var daftarAc = (ac.acara || []).filter(function (e) { return e.jenis !== 'CS' && !/^coffee session/i.test(e.nama_acara); });
     if (!daftarAc.length) { w.innerHTML = '<p class="kosong-isi">No events in the last three weeks or the next two. Add them in Event, Next event, Add event.</p>'; return; }
     if (!daftarAc.some(function (e) { return e.id_event === acaraRabu; })) {
       // acara hari ini, kalau tidak ada yang terdekat berikutnya, kalau tidak ada yang terakhir
       var pilihan = daftarAc.filter(function (e) { return e.tanggal === ac.hari_ini; })[0] || daftarAc.filter(function (e) { return e.tanggal > ac.hari_ini; })[0] || daftarAc[daftarAc.length - 1];
       acaraRabu = pilihan.id_event;
     }
-    var r = await api('daftarHadir', { id_event: acaraRabu });
+    var dua = await Promise.all([api('daftarHadir', { id_event: acaraRabu }), api('acara')]), r = dua[0];
     if (!r.ok) { w.innerHTML = '<p class="kosong-isi">' + esc(r.pesan) + '</p>'; return; }
+    var rinciAc = (dua[1].acara || []).filter(function (e) { return e.id_event === acaraRabu; })[0];
+    if (rinciAc) r.acara.judul_topik = rinciAc.judul_topik;
     var urut = { Visitor: 0, Anggota: 1, LT: 2, LDC: 2 };
     r.orang.sort(function (a, b) { return urut[a.peran] - urut[b.peran] || (a.nama < b.nama ? -1 : 1); });
     var hadirN = r.orang.filter(function (o) { return o.hadir; }).length;
@@ -2351,8 +2354,10 @@
     return 'Biaya: *' + e.biaya + '*\n' + (R.nomor ? 'Transfer ke: *' + [R.bank, R.nomor].filter(Boolean).join(' ') + '*' + (R.nama ? ' a.n. ' + R.nama : '') + '\n' : '') +
       (o.bayar && o.bayar.kode ? 'Unggah bukti transfer di sini: ' + tautanBayar(o.bayar.kode) : 'Mohon kirim bukti transfer ke nomor ini.');
   }
+  /* Judul acara di pesan tamu acara berbayar: topiknya bila diisi, selain itu nama acaranya. */
+  function judulTamu(e) { return e.judul_topik || (e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'acara')); }
   function pesanBayar(o, e) {
-    return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\nTerima kasih sudah mendaftar di acara *' + (e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : e.nama_acara) + '*, ' + tglIDPenuh(e.tanggal) + '.\n\n' +
+    return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\nTerima kasih sudah mendaftar di acara *' + judulTamu(e) + '*, ' + tglIDPenuh(e.tanggal) + '.\n\n' +
       (o.bayar.status === 'Ditolak' ? 'Bukti transfer yang kami terima belum bisa dikonfirmasi. Mohon unggah kembali buktinya.\n\n' : 'Untuk mengamankan kursi, mohon selesaikan pembayaran berikut' + (batasBayar(e.tanggal) ? ' paling lambat *' + tglIDPenuh(batasBayar(e.tanggal)) + '*' : ' segera') + '.\n\n') + caraBayar(o, e) + '\n\nTerima kasih 🙏🏻\n' + S.profil.nama;
   }
   async function lembarBayar(o, e, segarkan) {
@@ -2472,7 +2477,7 @@
     var peta = !online && e.tautan_lokasi ? '\n' + e.tautan_lokasi : '';
     var lunas = e.perlu_bayar && o.bayar && o.bayar.status === 'Lunas';
     return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\n' +
-      (lunas ? 'Pendaftaran Anda untuk acara *' + judul + '* sudah terkonfirmasi dan pembayaran sudah kami terima. Terima kasih.' + (o.pengundang_lengkap ? ' Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '*.' : '') :
+      (lunas ? 'Pendaftaran Anda untuk acara *' + judulTamu(e) + '* sudah terkonfirmasi dan pembayaran sudah kami terima. Terima kasih.' + (o.pengundang_lengkap ? '\n\nAnda diundang oleh teman Anda, *' + o.pengundang_lengkap + '*.' : '') :
       o.pengundang_lengkap ? 'Anda diundang oleh teman Anda, *' + o.pengundang_lengkap + '* untuk acara *' + judul + '*.' : 'Anda diundang untuk acara *' + judul + '*.') + '\n\n' +
       (online ? 'Berikut adalah link Zoom untuk mengikuti acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':' : 'Berikut adalah detail acara Business Owners Meeting and Networking bersama ' + chapter + ' ' + rel + ':') + '\n\n' +
       'Tanggal *' + tglIDPenuh(e.tanggal) + '*\nPukul *' + jam + '* WIB ' + (online ? 'via ' + (e.lokasi || 'Zoom') : 'di ' + (e.lokasi || 'lokasi yang akan dikabari') + peta) + '\n\n' +
@@ -3327,7 +3332,7 @@
     L.push(['misi', '#b-tur', 'Ready to go', 'Tap ? at the top to see this again. Change the language with ID or EN.']);
     return L;
   }
-  var tur = null, turPindah = false, TUR_SINGGAH = 900, TUR_TUNGGU = 5000, TUR_VERSI = 4;
+  var tur = null, turPindah = false, TUR_SINGGAH = 2000, TUR_TUNGGU = 5000, TUR_VERSI = 4;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
   function turSudah() { return turData()[S.profil.id_orang] >= TUR_VERSI; }
   function mulaiTur(pilihBahasa) {

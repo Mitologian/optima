@@ -147,7 +147,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   function judulAcara(e) { return e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : (e.nama_acara || 'Acara'); }
   /* Cadangan sampai server mengirim Events.deskripsi (diisi di app, Edit acara). Tidak memakai pembuka (Events.pembuka juga dipakai di teks undangan WhatsApp yang berbahasa Inggris). */
   var DESKRIPSI = {
-    E0102: 'Mengawali tahun dengan memperkuat jaringan bisnis bisa menentukan keberhasilan bisnis Anda di tahun 2027.\n\nHadirlah dalam acara networking antar pebisnis di awal tahun ini, dengarkan wawasan dan tips networking terkini dan buka jalur Anda dengan Ryan Kristo Moeljono, CEO ToffeeDev, dan Mella Purwanaika, Owner Jambuluwuk Hotels & Resorts.\n\nDalam sesi open networking, Anda juga akan berkenalan langsung dengan pemilik bisnis dari berbagai bidang, dan temukan bagaimana jaringan yang kuat bisa membuka peluang usaha Anda sepanjang 2027!'
+    E0102: 'Mengawali tahun dengan jaringan bisnis yang kuat bisa menentukan keberhasilan bisnis Anda di 2027.\n\nDengarkan wawasan dan tips networking dari Ryan Kristo Moeljono, CEO ToffeeDev, dan Mella Purwanaika, Owner Jambuluwuk Hotels & Resorts, lalu berkenalan langsung dengan pemilik bisnis dari berbagai bidang.'
   };
   function judulUtama(e) { return e.judul_topik || judulAcara(e); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }

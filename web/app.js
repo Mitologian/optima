@@ -1757,7 +1757,8 @@
       pembicara.length ? ['Speaker', pembicara.join(', ')] : null,
       e.biaya ? ['Fee', e.biaya] : null
     ].filter(Boolean);
-    return '<dl class="rinci">' + baris.map(function (b) { return '<dt>' + b[0] + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('') +
+    return (e.deskripsi ? '<p class="deskripsi-acara" translate="no">' + esc(e.deskripsi).replace(/\n/g, '<br>') + '</p>' : '') +
+      '<dl class="rinci">' + baris.map(function (b) { return '<dt>' + b[0] + '</dt><dd>' + esc(b[1]) + '</dd>'; }).join('') +
       (!online && e.tautan_lokasi ? '<dt>Map</dt><dd><a class="tautan" href="' + esc(e.tautan_lokasi) + '" target="_blank" rel="noopener">Open map</a></dd>' : '') + '</dl>';
   }
 
@@ -2478,6 +2479,8 @@
       '<label class="isian"><span>End</span><input name="jam_selesai" type="time" value="' + esc(e.jam_selesai) + '"></label></div>' +
       '<label class="isian"><span>Format</span><select name="mode"><option' + (e.mode !== 'Online' ? ' selected' : '') + '>Onsite</option><option' + (e.mode === 'Online' ? ' selected' : '') + '>Online</option></select></label>' +
       '<label class="isian"><span>Location or link</span><input name="lokasi" maxlength="120" value="' + esc(e.lokasi) + '" placeholder="Venue name or Zoom"></label></div>' +
+      /* Server lama belum mengenal kolom deskripsi: isian baru tampil setelah server mengirimnya. */
+      (e.deskripsi !== undefined ? '<label class="isian"><span>Short description (sign-up page and app)</span><textarea name="deskripsi" rows="4" maxlength="600" placeholder="What is this event about? Two or three sentences.">' + esc(e.deskripsi) + '</textarea></label>' : '') +
       (e.jenis === 'BOD' || e.jenis === 'Lunch Networking' || e.jenis === 'Other' ? '<p class="kecil" style="margin:6px 0 8px">Used in the invitation text members send. Leave a field empty to skip it.</p>' +
         '<label class="isian"><span>Opening sentences' + (e.jenis === 'BOD' ? ' (above the topic)' : ' (replaces the default intro)') + '</span><textarea name="pembuka" rows="4" maxlength="700" placeholder="' + esc(e.jenis === 'BOD' ? PEMBUKA_BOD : 'Default intro is used when empty') + '">' + esc(e.pembuka) + '</textarea></label>' +
         (e.jenis === 'BOD' ? '<label class="isian"><span>Topic title</span><input name="judul_topik" maxlength="120" value="' + esc(e.judul_topik) + '" placeholder="The Speed of Trust in Challenging Times"></label>' : '') : '') +
@@ -2494,6 +2497,7 @@
           var f = ev.target, sl = el.querySelector('#salah');
           var data = { id_event: e.id_event, pembicara: f.pembicara.value, biaya: f.biaya.value, tautan_lokasi: f.tautan_lokasi.value.trim() };
           if (f.poster.value.trim() !== (e.poster || '')) data.poster = f.poster.value.trim();
+          if (f.deskripsi) data.deskripsi = f.deskripsi.value;
           if (f.pembuka) data.pembuka = f.pembuka.value;
           if (f.judul_topik) data.judul_topik = f.judul_topik.value;
           if (ldc && f.buka_tamu) data.buka_tamu = f.buka_tamu.checked;

@@ -20,6 +20,11 @@ vm.runInContext(fs.readFileSync(path.join(akar, 'web/tiruan.js'), 'utf8') + '\nt
 
   r = await call('LT0001', 'ubahAcara', { id_event: id, pembicara: 'Grace Hakim', judul_topik: 'Trust' });
   cek('LT mengisi pembicara dan topik', r.ok && r.pembicara === 'Grace Hakim', JSON.stringify(r));
+  r = await call('LT0001', 'ubahAcara', { id_event: id, deskripsi: 'Tentang kepercayaan.' });
+  const baca = (await call('AGT001', 'acara')).acara.filter(e => e.id_event === id)[0];
+  cek('LT mengisi deskripsi, anggota membacanya, isian lain tetap', r.ok && baca.deskripsi === 'Tentang kepercayaan.' && baca.pembicara === 'Grace Hakim', JSON.stringify([r, baca]));
+  r = await call('LT0001', 'ubahAcara', { id_event: id, deskripsi: 'x'.repeat(601) });
+  cek('deskripsi terlalu panjang ditolak', !r.ok, JSON.stringify(r));
   r = await call('LT0001', 'ubahAcara', { id_event: id, tanggal: tanggalDepan(37) });
   cek('LT tidak boleh mengubah tanggal', !r.ok && /Only the LDC/.test(r.pesan), JSON.stringify(r));
   r = await call('LT0001', 'ubahAcara', { id_event: id, status: 'Batal' });

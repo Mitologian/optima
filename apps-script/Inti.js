@@ -336,7 +336,7 @@ var Inti = (function () {
       return {
         id_event: teks(e.id_event), tanggal: isoTanggal(tgl(e.tanggal)), jam_mulai: jamEv(e.jam_mulai), jam_selesai: jamEv(e.jam_selesai),
         nama_acara: teks(e.nama_acara), jenis: teks(e.jenis), mode: teks(e.mode), lokasi: teks(e.lokasi),
-        pembicara: teks(e.pembicara), poster: teks(e.poster), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)], buka_tamu: benar(e.buka_tamu)
+        pembicara: teks(e.pembicara), poster: teks(e.poster), deskripsi: teks(e.deskripsi), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), di_form: !!buka[teks(e.id_event)], buka_tamu: benar(e.buka_tamu)
       };
     }).sort(function (a, b) { return (a.tanggal + a.jam_mulai) < (b.tanggal + b.jam_mulai) ? -1 : 1; });
   }
@@ -576,12 +576,17 @@ var Inti = (function () {
     });
   }
   function wajibLT(k) { if (!k.isLT()) gagal('This feature is for the launch team only.'); }
-  /* Isi acara yang berubah tiap pekan: kalimat pembuka, judul topik, pembicara, biaya, tautan peta. Dipakai tambahAcara dan ubahAcara. */
+  /* Isi acara yang berubah tiap pekan: deskripsi singkat (halaman pendaftaran dan app), kalimat pembuka (teks undangan), judul topik, pembicara, biaya, tautan peta. Dipakai tambahAcara dan ubahAcara. */
   function isiAcara(b, ubah) {
     if (b.pembicara !== undefined) {
       var pembicara = teks(b.pembicara);
       if (pembicara.length > 240) gagal('The speaker line is too long (240 characters at most).');
       ubah.pembicara = pembicara;
+    }
+    if (b.deskripsi !== undefined) {
+      var deskripsi = teks(b.deskripsi);
+      if (deskripsi.length > 600) gagal('The description is too long (600 characters at most).');
+      ubah.deskripsi = deskripsi;
     }
     if (b.pembuka !== undefined) {
       var pembuka = teks(b.pembuka);
@@ -904,7 +909,7 @@ var Inti = (function () {
   /* ---------- aksi ---------- */
 
   /* Aksi yang boleh dipanggil tanpa kode akses (halaman pendaftaran tamu). Harus memeriksa semua masukan sendiri. */
-  var VERSI_KODE = '2026-12-31.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
+  var VERSI_KODE = '2027-01-01.1';   // tampil di infoDaftar (publik) supaya deploy bisa dipastikan dari luar
   var PUBLIK = { infoDaftar: 1, daftarTamu: 1, cariPengundang: 1 };
   var HURUF_AJAK = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function kodeAjakBaru(k) {
@@ -1220,7 +1225,7 @@ var Inti = (function () {
         chapter: teks(k.pengaturan().nama_chapter) || 'Optima',
         pengundang: peng ? teks(peng.nama) : '',
         acara: acaraBerikut(k).filter(function (e) { return e.di_form && bukaTamu(e); }).map(function (e) {
-          return { id_event: e.id_event, tanggal: e.tanggal, jam_mulai: e.jam_mulai, jam_selesai: e.jam_selesai, nama_acara: e.nama_acara, jenis: e.jenis, mode: e.mode, lokasi: e.lokasi, pembuka: e.pembuka, judul_topik: e.judul_topik, pembicara: e.pembicara, biaya: e.biaya, tautan_lokasi: e.tautan_lokasi, poster: e.poster };
+          return { id_event: e.id_event, tanggal: e.tanggal, jam_mulai: e.jam_mulai, jam_selesai: e.jam_selesai, nama_acara: e.nama_acara, jenis: e.jenis, mode: e.mode, lokasi: e.lokasi, deskripsi: e.deskripsi, pembuka: e.pembuka, judul_topik: e.judul_topik, pembicara: e.pembicara, biaya: e.biaya, tautan_lokasi: e.tautan_lokasi, poster: e.poster };
         })
       };
     },
@@ -2165,7 +2170,7 @@ var Inti = (function () {
       k.ubah('Events', e, ubah);
       if (ubah.tanggal && teks(e.jenis) === 'ESM' && teks(e.status) !== 'Batal') aturPengaturan(k, 'tanggal_esm', ubah.tanggal);
       k.log('ubahAcara', teks(e.id_event) + ': ' + Object.keys(ubah).join(', '));
-      return { pembicara: teks(e.pembicara), poster: teks(e.poster), status: teks(e.status), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), buka_tamu: teks(e.buka_tamu) };
+      return { pembicara: teks(e.pembicara), poster: teks(e.poster), status: teks(e.status), deskripsi: teks(e.deskripsi), pembuka: teks(e.pembuka), judul_topik: teks(e.judul_topik), biaya: teks(e.biaya), tautan_lokasi: teks(e.tautan_lokasi), buka_tamu: teks(e.buka_tamu) };
     },
 
     /* LDC menggeser semua acara yang belum lewat (mulai dari tanggal tertentu) sekian hari maju atau mundur, misalnya saat ESM berubah.

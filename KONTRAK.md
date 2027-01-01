@@ -170,6 +170,7 @@ sebagai member selama `kategori`-nya `LT` atau `LDC`.
 - `status`: `Terbuka` · `Penuh` · `Selesai` · `Batal`
 - Setiap Rabu biasanya dua baris: `BOD` pagi dan `Lunch Networking` siang.
 - `pembicara`: teks bebas (nama dan topik). `poster`: tautan https (Drive atau gambar). Diisi LT lewat app (`ubahAcara`) atau langsung di sheet. Kolom ini dibuat otomatis oleh `Api.js` kalau belum ada.
+- `deskripsi` (1 Januari 2027): deskripsi singkat acara, maksimal 600 karakter, diisi LT atau LDC lewat Edit acara (`ubahAcara`). Dikirim oleh `acara` dan `infoDaftar`, tampil di Next event dan halaman pendaftaran. Tidak masuk teks undangan WhatsApp (itu `pembuka`).
 
 ### `Butuh`
 Member menandai bidang yang mereka butuhkan di chapter.

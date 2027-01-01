@@ -165,6 +165,12 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
   };
   /* Acara online gratis dengan kursi terbatas; acara onsite memakai biaya yang diisi di app. */
   function biayaAcara(e) { return e.biaya || (e.mode === 'Online' ? 'Free, Limited Seat, Invitation Only' : ''); }
+  /* Batas bayar acara onsite: H-2. Kosong bila sudah lewat, karena pendaftar terakhir diminta membayar segera. */
+  function batasBayar(iso) {
+    var b = new Date(Date.parse(iso + 'T00:00:00Z') - 2 * 864e5).toISOString().slice(0, 10);
+    return b >= new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) ? b : '';
+  }
+  function kalimatBatas(iso) { var b = batasBayar(iso); return 'Kursi aman setelah pembayaran diterima, ' + (b ? 'paling lambat ' + tanggalLengkap(b) : 'mohon transfer segera') + '.'; }
   function judulUtama(e) { return e.judul_topik || judulAcara(e); }
   function jamAcara(e) { return e.jam_mulai + (e.jam_selesai ? ' - ' + e.jam_selesai : '') + ' WIB'; }
   function tempat(e) { return e.mode === 'Online' ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Lokasi menyusul'); }
@@ -226,7 +232,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
       '<h1' + (judul.length > 28 ? ' class="panjang"' : '') + '>' + esc(judul) + '</h1>' +
       (deskripsi ? '<div class="deskripsi"><h2>Tentang acara ini</h2>' + paragraf(deskripsi) + '</div>' : '') +
       '<dl class="fakta">' + fakta('Tanggal', esc(tanggalLengkap(e.tanggal))) + fakta('Waktu', esc(jamAcara(e))) +
-      fakta('Tempat', esc(tempat(e)) + peta, !biaya || lebarBiaya) + (biaya ? fakta('Biaya', esc(biaya) + (e.perlu_bayar ? '<small>Transfer setelah mendaftar, lalu unggah buktinya di halaman ini.</small>' : ''), lebarBiaya) : '') +
+      fakta('Tempat', esc(tempat(e)) + peta, !biaya || lebarBiaya) + (biaya ? fakta('Biaya', esc(biaya) + (e.perlu_bayar ? '<small>Transfer setelah mendaftar, lalu unggah buktinya di halaman ini. ' + kalimatBatas(e.tanggal) + '</small>' : ''), lebarBiaya) : '') +
       (pembicara.length ? fakta('Pembicara', pembicara.map(esc).join('<br>'), true) : '') + '</dl>';
   }
 
@@ -255,15 +261,15 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
       tombol.textContent = 'Tersalin'; setTimeout(function () { tombol.textContent = asli; }, 1600);
     };
   }
-  function panelBayar(el, b) {
+  function panelBayar(el, b, tanggal) {
     var R = b.rekening || {};
     if (b.status === 'Lunas' || b.status === 'Menunggu') {
       el.innerHTML = '<h2>' + (b.status === 'Lunas' ? 'Pembayaran sudah kami terima' : 'Bukti transfer sudah terkirim') + '</h2><p>' + (b.status === 'Lunas' ? 'Kursi Anda sudah aman. Sampai bertemu di acara.' : 'Tim kami akan mengecek pembayaran Anda dan mengabari lewat WhatsApp.') + '</p>' +
         (b.status === 'Menunggu' ? '<button class="salin nanti" type="button">Ganti bukti transfer</button>' : '');
-      var g = el.querySelector('button'); if (g) g.onclick = function () { panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: '' }); };
+      var g = el.querySelector('button'); if (g) g.onclick = function () { panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: '' }, tanggal); };
       return;
     }
-    el.innerHTML = '<h2>Selesaikan pembayaran</h2>' + (b.status === 'Ditolak' ? '<p class="salah">Bukti sebelumnya belum bisa dikonfirmasi. Mohon unggah kembali.</p>' : '<p>Transfer biaya acara, lalu unggah buktinya di sini.</p>') +
+    el.innerHTML = '<h2>Selesaikan pembayaran</h2>' + (b.status === 'Ditolak' ? '<p class="salah">Bukti sebelumnya belum bisa dikonfirmasi. Mohon unggah kembali.</p>' : '<p>Transfer biaya acara, lalu unggah buktinya di sini.</p>') + '<p><b>' + esc(kalimatBatas(tanggal)) + '</b></p>' +
       '<dl class="fakta"><div class="lebar"><dt>Biaya</dt><dd>' + esc(b.biaya) + '</dd></div>' +
       (R.nomor ? '<div class="lebar"><dt>Transfer ke</dt><dd>' + (R.bank ? esc(R.bank) : '') + '<span class="nomor"><b>' + esc(R.nomor) + '</b><button class="salin" type="button" id="s-rek">Salin</button></span>' + (R.nama ? 'a.n. ' + esc(R.nama) : '') + '</dd></div>'
         : '<div class="lebar"><dt>Transfer ke</dt><dd>Nomor rekening akan kami kirim lewat WhatsApp.</dd></div>') + '</dl>' +
@@ -288,7 +294,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
         r = data.length > 7000000 ? { ok: false, pesan: 'Berkas terlalu besar. Maksimal 5 MB.' } : await panggil('unggahBukti', { b: b.kode, data: data });
       } catch (e) { r = { ok: false, pesan: 'Berkas tidak bisa dibaca. Silakan pilih berkas lain.' }; }
       if (!r.ok) { keluhan(/^Server error/.test(r.pesan || '') ? 'Bukti belum terkirim. Silakan coba lagi.' : r.pesan || 'Bukti belum terkirim. Silakan coba lagi.'); kirim.disabled = false; input.disabled = false; kirim.textContent = 'Unggah bukti transfer'; return; }
-      panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: r.status });
+      panelBayar(el, { kode: b.kode, biaya: b.biaya, rekening: R, status: r.status }, tanggal);
       el.scrollIntoView({ block: 'center' });
     };
   }
@@ -297,7 +303,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
     var a = r.acara;
     tampilPoster(a);
     $isi.innerHTML = '<p class="jenis">Halo, ' + esc(r.nama) + '</p><h1' + (judulUtama(a).length > 28 ? ' class="panjang"' : '') + '>' + esc(judulUtama(a)) + '</h1><p>' + esc(tanggalLengkap(a.tanggal) + ', ' + jamAcara(a)) + '<br>' + esc(tempat(a)) + '</p><section class="bayar"></section>';
-    panelBayar($isi.querySelector('.bayar'), r.bayar);
+    panelBayar($isi.querySelector('.bayar'), r.bayar, a.tanggal);
   }
 
   function gambarForm(info) {
@@ -400,7 +406,7 @@ h2 { font-size: 22px; margin: 30px 0 14px; }
         '<p>' + esc(pesanSetelahDaftar(a)) + '</p>' +
         (r.pengundang ? '<p class="kecil">Undangan dari ' + esc(r.pengundang) + '.</p>' : '');
       f.replaceWith(baru);
-      if (r.bayar) { var kotak = document.createElement('section'); kotak.className = 'bayar'; baru.appendChild(kotak); panelBayar(kotak, r.bayar); }
+      if (r.bayar) { var kotak = document.createElement('section'); kotak.className = 'bayar'; baru.appendChild(kotak); panelBayar(kotak, r.bayar, r.acara.tanggal); }
       baru.focus({ preventScroll: true });
       baru.scrollIntoView({ block: r.bayar ? 'start' : 'center' });
     };

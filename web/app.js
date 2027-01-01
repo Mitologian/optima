@@ -1072,9 +1072,14 @@
   function biayaAcara(e) { return e.biaya || (e.mode === 'Online' ? ONLINE_GRATIS : ''); }
   /* Judul khusus acara Lunch Networking, bila namanya bukan nama umum. */
   function judulLunch(e) { return e.jenis === 'Lunch Networking' && e.nama_acara && !/^lunch networking$/i.test(e.nama_acara) ? e.nama_acara : ''; }
+  /* Batas bayar acara onsite: H-2. Kosong bila sudah lewat, karena pendaftar terakhir diminta membayar segera. */
+  function batasBayar(iso) {
+    var b = new Date(Date.parse(iso + 'T00:00:00Z') - 2 * 864e5).toISOString().slice(0, 10);
+    return b >= new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) ? b : '';
+  }
   function pesanUndanganAcara(e, tautan) {
     var online = e.mode === 'Online';
-    var biaya = biayaAcara(e) + (e.perlu_bayar ? '\n💳 Pay by bank transfer after registering, then upload the transfer proof on the same page.' : '');
+    var biaya = biayaAcara(e) + (e.perlu_bayar ? '\n💳 Pay by bank transfer after registering, then upload the transfer proof on the same page. Your seat is secured once payment is received' + (batasBayar(e.tanggal) ? ', by ' + tglEnPenuh(batasBayar(e.tanggal)) : '') + '.' : '');
     var tempat = online ? 'Online via ' + (e.lokasi || 'Zoom') : (e.lokasi || 'Venue to be announced');
     var pembicara = String(e.pembicara || '').split(/[\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
     var peta = !online && e.tautan_lokasi ? '\n' + e.tautan_lokasi : '';
@@ -2348,7 +2353,7 @@
   }
   function pesanBayar(o, e) {
     return 'Selamat ' + salamSekarang().id + ' Bapak/Ibu ' + o.nama + ',\n\nTerima kasih sudah mendaftar di acara *' + (e.jenis === 'BOD' ? 'Exclusive Business Opportunity Day' : e.nama_acara) + '*, ' + tglIDPenuh(e.tanggal) + '.\n\n' +
-      (o.bayar.status === 'Ditolak' ? 'Bukti transfer yang kami terima belum bisa dikonfirmasi. Mohon unggah kembali buktinya.\n\n' : 'Untuk mengamankan kursi, mohon selesaikan pembayaran berikut.\n\n') + caraBayar(o, e) + '\n\nTerima kasih 🙏🏻\n' + S.profil.nama;
+      (o.bayar.status === 'Ditolak' ? 'Bukti transfer yang kami terima belum bisa dikonfirmasi. Mohon unggah kembali buktinya.\n\n' : 'Untuk mengamankan kursi, mohon selesaikan pembayaran berikut' + (batasBayar(e.tanggal) ? ' paling lambat *' + tglIDPenuh(batasBayar(e.tanggal)) + '*' : ' segera') + '.\n\n') + caraBayar(o, e) + '\n\nTerima kasih 🙏🏻\n' + S.profil.nama;
   }
   async function lembarBayar(o, e, segarkan) {
     var b = o.bayar;

@@ -369,10 +369,12 @@
       '<header class="kepala"><div class="kepala-dalam">' +
         '<div class="merek"><b>BNI</b><span>' + esc(S.atur.nama_chapter) + '</span></div>' +
         '<span class="fase" translate="no">' + esc(S.profil.nama_depan || S.profil.nama || '') + '</span>' + tombolBahasa() +
-        '<button class="keluar" id="keluar" aria-label="Log out">Log out</button>' +
+        '<button type="button" class="bulat" id="b-tur" aria-label="App tour">?</button>' +
+        '<button type="button" class="bulat" id="keluar" aria-label="Log out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></button>' +
       '</div></header>' +
       '<main class="wadah" id="isi"><div class="muat" style="margin-top:22px"></div><div class="muat"></div></main>' +
       '<nav class="nav" aria-label="Main menu">' + nav + '</nav>';
+    document.getElementById('b-tur').onclick = function () { mulaiTur(false); };
     document.getElementById('keluar').onclick = function () {
       bukaLembar('<h2>Log out of the app?</h2><p class="kecil" style="margin:6px 0 14px">The access code must be entered again to log in.</p><button class="tombol" id="ya-keluar">Log out</button><div class="baris-tombol"><button class="tombol kedua" data-tutup>Cancel</button></div>', function (el) {
         el.querySelector('#ya-keluar').onclick = function () { tutupLembar(); keluar(); };
@@ -453,7 +455,7 @@
     var fn = ({ misi: layarMisi, kursi: layarKursi, undang: layarUndang, minggu: layarMinggu, papan: layarPapan, tim: layarTim, skrip: layarSkrip })[layar];
     S.aktif = { fn: fn, isi: isi, sub: h[1] };
     fn(isi, h[1]);
-    if (!tur && !turSudah()) setTimeout(function () { if (S.profil && !tur && !turSudah() && $lembar.hidden) mulaiTur(true); }, 500);
+    if (!tur && !turSudah()) setTimeout(function () { if (S.profil && !tur && !turSudah() && $lembar.hidden) mulaiTur(!(turData()[S.profil.id_orang] >= 2)); }, 500);
   }
   window.addEventListener('hashchange', rute);
 
@@ -700,10 +702,8 @@
       b.kabar.length ? '<ul class="kabar">' + b.kabar.map(function (k) {
         return '<li class="k-' + esc(k.jenis) + '"><span class="titik"></span><div>' + esc(k.teks) + '<time>' + esc(lalu(k.waktu)) + '</time></div></li>';
       }).join('') + '</ul>' : '<p class="kosong-isi">No news yet. The first good news is coming.</p>', false);
-    html += '<p class="catatan-main" style="text-align:center"><button type="button" class="tautan-tombol" id="b-tur">App tour</button></p>';
 
     isi.innerHTML = html;
-    isi.querySelector('#b-tur').onclick = function () { mulaiTur(false); };
     pasangGrafik(isi);
     var bs = isi.querySelector('#b-sorot');
     if (bs) bs.onclick = function () { tandaiDilihat(sorot); isi.querySelector('.sorotan').remove(); };
@@ -3221,10 +3221,11 @@
   }
 
   /* ---------- TUR: perkenalan singkat saat pertama login, satu kali per orang per perangkat (optima_tur).
-     Kartu pertamanya pilihan bahasa (kecuali diulang lewat "App tour").
+     Naikkan TUR_VERSI supaya semua orang melihat tur sekali lagi; pilihan bahasa hanya untuk yang belum pernah memilih.
+     Kartu pertamanya pilihan bahasa (kecuali diulang lewat tombol ?).
      Berjalan di atas layar aslinya: pindah layar, menyorot satu elemen, satu kartu teks pendek. Tidak menulis data apa pun.
      Menu bawah tetap terang selama tur: ikon halaman yang dijelaskan menyala, dan saat pindah halaman sorotan singgah dulu di ikonnya (TUR_SINGGAH).
-     Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat "App tour" di bawah Home.
+     Elemen belum ada (data masih dimuat atau kosong): yang disorot ikon menunya dulu. Diulang lewat tombol ? di kanan atas.
      Bila tombol atau menu berubah, sesuaikan langkahTur(). Langkah: [hash, selector, judul, isi]. ---------- */
   function langkahTur() {
     var min = S.atur.target_nama_min || 20, maks = S.atur.target_nama_maks || 40;
@@ -3244,12 +3245,12 @@
       isLDC() ? ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'People and access codes, announcements, insights, launch calendar, and settings.']
               : ['tim-lainnya', '[data-sub="lainnya"]', 'Everything else is in More', 'Contacts of members and prospects, announcements, and insights.']);
     else L.push(['papan', '#isi .kartu', 'Follow the Board', 'Team and individual results. This round starts fresh every Thursday.']);
-    L.push(['misi', '#b-tur', 'Ready to go', 'To see this again, tap App tour at the bottom of Home. Change the language with ID or EN at the top.']);
+    L.push(['misi', '#b-tur', 'Ready to go', 'Tap ? at the top to see this again. Change the language with ID or EN.']);
     return L;
   }
-  var tur = null, turPindah = false, TUR_SINGGAH = 1100;
+  var tur = null, turPindah = false, TUR_SINGGAH = 1100, TUR_VERSI = 3;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
-  function turSudah() { return turData()[S.profil.id_orang] >= 2; }
+  function turSudah() { return turData()[S.profil.id_orang] >= TUR_VERSI; }
   function mulaiTur(pilihBahasa) {
     if (tur) return;
     tutupLembar();
@@ -3281,7 +3282,7 @@
     $app.inert = false;
     document.body.style.overflow = '';
     if (!selesai) return;
-    var d = turData(); d[S.profil.id_orang] = 2; simpan('optima_tur', JSON.stringify(d));
+    var d = turData(); d[S.profil.id_orang] = TUR_VERSI; simpan('optima_tur', JSON.stringify(d));
     tabEvent = 'pekan';
     history.replaceState(null, '', '#misi');
     rute();
@@ -3344,7 +3345,7 @@
     var atas = $app.querySelector('.kepala').offsetHeight + 12;
     if (t !== tur.sasaran) {
       tur.sasaran = t;
-      if (isiLayar) window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - atas - 6));
+      if (isiLayar && !t.closest('.kepala')) window.scrollTo(0, Math.max(0, window.scrollY + t.getBoundingClientRect().top - atas - 6));
     }
     var k = t.getBoundingClientRect(), diBawah = k.top < tinggi / 2;
     var tepi = isiLayar ? 6 : -4; // di ikon menu, cincin digambar oleh menunya sendiri

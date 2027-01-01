@@ -3235,7 +3235,7 @@
       ['undang', '#b-tambah', 'Who belongs in this chapter?', 'Think of business owners worth introducing. Tap Add a name and start with three today, then build up to ' + min + ' or more.'],
       ['undang', 'a[href="#skrip"]', 'Not sure what to say?', 'Tap Scripts for ready messages, from saying hi to inviting and answering doubts. Copy, then send.'],
       ['undang', '[data-undang]', 'Invite one guest a week', 'A name only counts once invited. Tap Invite, choose an event, and the WhatsApp message is ready.'],
-      ['minggu-next', '#isi-ev .kartu', 'Get guests registered', 'Share this invitation. Guests sign up through the personal link inside it, then appear under This week.' + (isLT() ? ' Tap Edit to update the event.' : '')],
+      ['minggu-next', '#isi-ev [data-salin-link]', 'Get guests registered', 'Tap Copy invitation, then paste it in WhatsApp. Guests sign up through the personal link inside it, then appear under This week.' + (isLT() ? ' Tap Edit to update the event.' : '')],
       ['kursi', '.baris-kursi', 'Fill the empty seats', 'Red is filled, pink has prospects, dashed is empty. Know someone for an empty seat? Tap it to add the name.'],
       ['kursi', '[data-tk="anggota"]', 'See who has joined', 'Tap Member list to see every member and the classification each one holds.']
     ];
@@ -3248,7 +3248,7 @@
     L.push(['misi', '#b-tur', 'Ready to go', 'Tap ? at the top to see this again. Change the language with ID or EN.']);
     return L;
   }
-  var tur = null, turPindah = false, TUR_SINGGAH = 1100, TUR_VERSI = 3;
+  var tur = null, turPindah = false, TUR_SINGGAH = 1100, TUR_VERSI = 4;
   function turData() { try { return JSON.parse(ambil('optima_tur') || '{}') || {}; } catch (e) { return {}; } }
   function turSudah() { return turData()[S.profil.id_orang] >= TUR_VERSI; }
   function mulaiTur(pilihBahasa) {

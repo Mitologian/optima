@@ -1141,8 +1141,8 @@ A name only counts once invited. Tap Invite, choose an event, and the WhatsApp m
 Not sure what to say? => Bingung mau menulis apa?
 Tap Scripts for ready messages, from saying hi to inviting and answering doubts. Copy, then send. => Ketuk Contoh pesan untuk teks siap pakai, dari menyapa, mengundang, sampai menjawab keberatan. Salin, lalu kirim.
 Get guests registered => Pastikan tamu terdaftar
-Share this invitation. Guests sign up through the personal link inside it, then appear under This week. => Bagikan undangan ini. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini.
-Share this invitation. Guests sign up through the personal link inside it, then appear under This week. Tap Edit to update the event. => Bagikan undangan ini. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini. Ketuk Ubah untuk memperbarui acaranya.
+Tap Copy invitation, then paste it in WhatsApp. Guests sign up through the personal link inside it, then appear under This week. => Ketuk Salin undangan, lalu tempel di WhatsApp. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini.
+Tap Copy invitation, then paste it in WhatsApp. Guests sign up through the personal link inside it, then appear under This week. Tap Edit to update the event. => Ketuk Salin undangan, lalu tempel di WhatsApp. Tamu mendaftar lewat link pribadi di dalamnya, lalu muncul di Pekan ini. Ketuk Ubah untuk memperbarui acaranya.
 Fill the empty seats => Isi kursi yang kosong
 Red is filled, pink has prospects, dashed is empty. Know someone for an empty seat? Tap it to add the name. => Merah sudah terisi, merah muda ada calon, garis putus-putus masih kosong. Kenal orang untuk kursi kosong? Ketuk kursinya untuk menambah nama.
 See who has joined => Lihat siapa yang sudah bergabung
